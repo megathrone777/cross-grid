@@ -1,13 +1,9 @@
 .cross-grid {
   position: relative;
   transition: height 200ms cubic-bezier(0.4, 0, 0.2, 1);
-
-  &.react-flex-no-transition .cross-grid-item:not(.react-flex-animating) {
-    transition: none !important;
-  }
 }
 
-.cross-grid-item {
+.cross-item {
   transition-duration: 200ms;
   transition-property: order, flex-grow, flex-shrink, flex-basis;
   transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
@@ -16,37 +12,41 @@
     transition-property: transform, order, flex-grow, flex-shrink, flex-basis;
   }
 
-  &.react-draggable-dragging {
+  &.cross-item-dragging {
     transition: none;
     z-index: 3;
   }
 
-  &.react-draggable-dragging > * {
+  &.cross-item-dragging > * {
     pointer-events: none;
   }
 
-  &.react-flex-animating {
+  &.cross-item-animating {
     transition: transform 200ms cubic-bezier(0.4, 0, 0.2, 1);
     z-index: 3;
   }
 
-  &.react-flex-no-transition {
+  &.cross-item-dropping {
+    visibility: hidden !important;
+  }
+
+  &.cross-item-no-transition {
     transition: none !important;
   }
+}
 
-  &.dropping {
-    visibility: hidden;
-  }
+.cross-item-placeholder {
+  background: red;
+  opacity: 0.2;
+  transition-duration: 100ms;
+  z-index: 2;
+  user-select: none;
 
-  &.cross-grid-placeholder {
-    background: red;
-    opacity: 0.2;
-    transition-duration: 100ms;
-    z-index: 2;
-    user-select: none;
-  }
-
-  &.cross-grid-placeholder.placeholder-dragging {
+  &.cross-item-placeholder-dragging {
     transition: transform 200ms cubic-bezier(0.4, 0, 0.2, 1);
   }
+}
+
+.cross-item-no-transition .cross-item:not(.cross-item-animating) {
+  transition: none !important;
 }

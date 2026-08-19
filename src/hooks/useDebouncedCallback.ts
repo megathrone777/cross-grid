@@ -9,8 +9,6 @@ const useDebouncedCallback = <TArgs extends unknown[]>(
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
   const callbackRef = useRef<TCallbackFn<TArgs>>(callback);
 
-  callbackRef.current = callback;
-
   const debouncedCallback = useCallback(
     (...args: TArgs): void => {
       if (timeoutRef.current) {
@@ -23,6 +21,10 @@ const useDebouncedCallback = <TArgs extends unknown[]>(
     },
     [delay]
   );
+
+  useEffect((): void => {
+    callbackRef.current = callback;
+  }, [callback]);
 
   useEffect((): VoidFunction => {
     return () => {

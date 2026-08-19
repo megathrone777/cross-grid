@@ -1,9 +1,12 @@
 const devices = {
-  desktop: "(max-width: 1279px)",
-  mobile: "(max-width: 767px)",
+  desktop: "(min-width: 1023px)",
+  desktopLg: "(min-width: 1235px)",
+  desktopXl: "(min-width: 1921px)",
+  mobile: "(min-width: 500px)",
+  mobileXs: "(min-width: 390px)",
   pointerCoarse: "(pointer: coarse)",
   pointerFine: "(pointer: fine)",
-  tablet: "(max-width: 1023px)",
+  tablet: "(min-width: 768px)",
 };
 
 export { devices };

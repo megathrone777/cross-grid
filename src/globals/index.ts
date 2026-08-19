@@ -1,1 +1,0 @@
-export { navPaths } from "./navPaths";

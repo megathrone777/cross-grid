@@ -1,1 +1,1 @@
-export { createOverviewStore, type TOverviewStore } from "./Overview";
+export { CrossGridStore, type TCrossGridStore } from "./CrossGrid";
