@@ -63,7 +63,7 @@ export interface TFlexLayoutItem {
   transformOffset?: { x: number; y: number };
   useCSSTransforms?: boolean;
 
-  dragDropContext?: TDragDropContext;
+  dragDropContext?: null | TDragDropContext;
   enableCrossGridDrag?: boolean;
   flexId?: string;
 }

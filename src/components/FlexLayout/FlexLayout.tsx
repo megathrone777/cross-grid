@@ -1,9 +1,10 @@
-import React, { useRef, useState } from "react";
+import React, { useContext, useRef, useState } from "react";
 import clsx from "clsx";
 // import { flushSync } from "react-dom";
 import { deepEqual } from "fast-equals";
 
 // import { DragDropProvider } from "./DragDropContext";
+import { DragDropContext } from "./DragDropContext";
 import { FlexItem } from "./FlexItem";
 import {
   childrenEqual,
@@ -17,9 +18,10 @@ import type { TProps, TState } from "./FlexLayout.types";
 const layoutClassName = "react-flex-layout";
 const TRANSITION_RESET_DELAY_MS = 50;
 
-const FLayout: React.FC<TProps> = (props) => {
+const FlexLayout: React.FC<TProps> = (props) => {
   const {
     alignItems = "stretch",
+    children,
     className = "",
     crossGridAcceptsDrop = true,
     direction = "row",
@@ -42,7 +44,7 @@ const FLayout: React.FC<TProps> = (props) => {
     useCSSTransforms = true,
   } = props;
 
-  const flexRef = useRef<HTMLElement>(null);
+  const flexRef = useRef<HTMLDivElement>(null);
   const itemBoundsRef = useRef<Map<string, DOMRect>>(new Map());
   const originalOrderRef = useRef<string[]>([]);
   const transitionTimeoutRef = useRef<NodeJS.Timeout>(null);
@@ -58,11 +60,11 @@ const FLayout: React.FC<TProps> = (props) => {
   const resizeRafIdRef = useRef<number>(null);
   const collectedContainerBoundsRef = useRef<DOMRect>(null);
 
+  const dragDropContext = useContext(DragDropContext);
   const [state, setState] = useState<TState>({
     activeDrag: null,
     children: [],
     currentOrder: null,
-    disableTransitions: false,
     hiddenDragItem: null,
     insertionIndicator: null,
     isDropActive: false,
@@ -73,13 +75,108 @@ const FLayout: React.FC<TProps> = (props) => {
     oldLayoutItems: null,
     transforms: new Map(),
   });
+
+  const processFlexItem = (
+    child: React.DetailedReactHTMLElement<React.HTMLAttributes<HTMLElement>, HTMLElement>,
+    isDraggable: boolean
+  ): React.ReactElement | null => {
+    if (!child || !child.key) return null;
+
+    const l = getFlexLayoutItem(state.layoutItems, `${child.key}`);
+
+    if (!l) return null;
+
+    const { draggableHandle, draggableCancel, useCSSTransforms, transformScale, isBounded } = props;
+    // Determine if this item is draggable
+    const draggable =
+      typeof l.isDraggable === "boolean" ? l.isDraggable : !l.isStatic && isDraggable;
+
+    // Check if this is an external placeholder item (for static/draggable logic)
+    const isExternalPlaceholder = l.i.startsWith("__external__");
+
+    // Get transform offset for this item (for visual reordering)
+    // External placeholders should not have transform offset - they stay in place
+    // Only their placeholder shows where they will land (using placeholderTransform)
+    const transform = isExternalPlaceholder
+      ? { x: 0, y: 0 }
+      : state.transforms.get(l.i) || { x: 0, y: 0 };
+
+    // Get placeholder transform (where the dragged item will land)
+    const placeholderTransform = state.transforms.get("__placeholder__") || { x: 0, y: 0 };
+    // Check if this item's placeholder should be hidden (when dragging over external target)
+    const hidePlaceholder = state.activeDrag?.isHidden && l.i === state.activeDrag.i;
+    // Hide item when it's being dragged to another container
+    const hidden = state.hiddenDragItem === l.i;
+
+    return (
+      <FlexItem
+        key={child.key}
+        cancelSelector={draggableCancel}
+        direction={direction}
+        flexGrow={l.flexGrow}
+        flexShrink={l.flexShrink}
+        handleSelector={draggableHandle}
+        i={l.i}
+        isBounded={isBounded}
+        isDraggable={draggable && !isExternalPlaceholder}
+        isStatic={l.isStatic || isExternalPlaceholder}
+        maxHeight={l.maxHeight}
+        maxWidth={l.maxWidth}
+        minHeight={l.minHeight}
+        minWidth={l.minWidth}
+        order={l.order}
+        scale={transformScale}
+        useCSSTransforms={useCSSTransforms}
+        className={child.props.className}
+        style={child.props.style}
+        transformOffset={transform}
+        placeholderTransform={placeholderTransform}
+        hidePlaceholder={hidePlaceholder}
+        isExternalPlaceholder={isExternalPlaceholder}
+        flexId={props.id}
+        enableCrossGridDrag={props.enableCrossGridDrag}
+        dragDropContext={dragDropContext}
+        isHidden={hidden}
+        // onDragStart={onDragStart}
+        // onDrag={onDrag}
+        // onDragStop={this.onDragStop}
+      >
+        {child}
+      </FlexItem>
+    );
+  };
+
+  const mergedClassName = clsx(layoutClassName, className, {
+    "drop-active": state.isDropActive,
+    "drop-source": state.isDropSource,
+  });
+  const mergedStyle: React.CSSProperties = {
+    display: "flex",
+    flexDirection: direction,
+    justifyContent,
+    alignItems,
+    gap: `${gap}px`,
+    position: "relative",
+    ...style,
+  };
+
+  return (
+    <div
+      className={mergedClassName}
+      ref={flexRef}
+      style={mergedStyle}
+    >
+      {React.Children.map(children, (child: React.ReactElement) =>
+        processFlexItem(child, isDraggable)
+      )}
+      {renderExternalItem()}
+      {renderExternalPlaceholder()}
+    </div>
+  );
 };
 
-export { FLayout };
+export { FlexLayout };
 
-/**
- * A reactive, fluid flex layout with draggable components.
- */
 export default class ReactFlexLayout extends React.Component<Props, State> {
   // static displayName: ?string = "ReactFlexLayout";
   // static propTypes = ReactFlexLayoutPropTypes;
@@ -1514,80 +1611,6 @@ export default class ReactFlexLayout extends React.Component<Props, State> {
   }
 
   /**
-   * Given a FlexLayoutItem, generate the child element.
-   */
-  processFlexItem(child: ReactElement<any>, isDraggable: boolean): ?ReactElement<any> {
-    if (!child || !child.key) return null;
-
-    const l = getFlexLayoutItem(this.state.layout, String(child.key));
-    if (!l) return null;
-
-    const { gap, draggableHandle, draggableCancel, useCSSTransforms, transformScale, isBounded } =
-      this.props;
-
-    // Determine if this item is draggable
-    const draggable = typeof l.isDraggable === "boolean" ? l.isDraggable : !l.static && isDraggable;
-
-    // Check if this is an external placeholder item (for static/draggable logic)
-    const isExternalPlaceholder = l.i.startsWith("__external__");
-
-    // Get transform offset for this item (for visual reordering)
-    // External placeholders should not have transform offset - they stay in place
-    // Only their placeholder shows where they will land (using placeholderTransform)
-    const transform = isExternalPlaceholder
-      ? { x: 0, y: 0 }
-      : this.state.transforms.get(l.i) || { x: 0, y: 0 };
-
-    // Get placeholder transform (where the dragged item will land)
-    const placeholderTransform = this.state.transforms.get("__placeholder__") || { x: 0, y: 0 };
-
-    // Check if this item's placeholder should be hidden (when dragging over external target)
-    const hidePlaceholder = this.state.activeDrag?.hidden && l.i === this.state.activeDrag.i;
-
-    // Hide item when it's being dragged to another container
-    const hidden = this.state.hiddenDragItem === l.i;
-
-    return (
-      <FlexItem
-        key={child.key}
-        i={l.i}
-        order={l.order}
-        grow={l.grow}
-        shrink={l.shrink}
-        alignSelf={l.alignSelf}
-        direction={this.props.direction}
-        minWidth={l.minWidth}
-        maxWidth={l.maxWidth}
-        minHeight={l.minHeight}
-        maxHeight={l.maxHeight}
-        static={l.static || isExternalPlaceholder}
-        isDraggable={draggable && !isExternalPlaceholder}
-        isBounded={isBounded}
-        useCSSTransforms={useCSSTransforms}
-        transformScale={transformScale}
-        cancel={draggableCancel}
-        handle={draggableHandle}
-        onDragStart={this.onDragStart}
-        onDrag={this.onDrag}
-        onDragStop={this.onDragStop}
-        className={child.props.className}
-        style={child.props.style}
-        transformOffset={transform}
-        placeholderTransform={placeholderTransform}
-        hidePlaceholder={hidePlaceholder}
-        isExternalPlaceholder={isExternalPlaceholder}
-        disableTransitions={isExternalPlaceholder} // External items pop into place without transition
-        flexId={this.props.id}
-        enableCrossGridDrag={this.props.enableCrossGridDrag}
-        dragDropContext={this.context}
-        hidden={hidden}
-      >
-        {child}
-      </FlexItem>
-    );
-  }
-
-  /**
    * Render insertion indicator line for cross-container drops
    */
   insertionIndicator(): ?ReactElement<any> {
@@ -1621,36 +1644,19 @@ export default class ReactFlexLayout extends React.Component<Props, State> {
     );
   }
 
-  render(): ReactElement<"div"> {
-    const { className, style, direction, justifyContent, alignItems, gap } = this.props;
-
-    const mergedClassName = clsx(layoutClassName, className, {
-      "react-flex-no-transition": this.state.disableTransitions,
-      "drop-active": this.state.isDropActive,
-      "drop-source": this.state.isDropSource,
-    });
-    const mergedStyle = {
-      display: "flex",
-      flexDirection: direction,
-      justifyContent,
-      alignItems,
-      gap: `${gap}px`,
-      position: "relative", // For absolute positioning of external placeholder
-      ...style,
-    };
-
-    return (
-      <div
-        ref={this.flexRef}
-        className={mergedClassName}
-        style={mergedStyle}
-      >
-        {React.Children.map(this.props.children, (child: ReactElement<any>) =>
-          this.processFlexItem(child, this.props.isDraggable)
-        )}
-        {this.renderExternalItem()}
-        {this.renderExternalPlaceholder()}
-      </div>
-    );
-  }
+  // render(): ReactElement<"div"> {
+  // return (
+  //   <div
+  //     ref={this.flexRef}
+  //     className={mergedClassName}
+  //     style={mergedStyle}
+  //   >
+  //     {React.Children.map(this.props.children, (child: ReactElement<any>) =>
+  //       this.processFlexItem(child, this.props.isDraggable)
+  //     )}
+  //     {this.renderExternalItem()}
+  //     {this.renderExternalPlaceholder()}
+  //   </div>
+  // );
+  // }
 }
