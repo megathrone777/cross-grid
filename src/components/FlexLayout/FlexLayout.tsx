@@ -1,11 +1,9 @@
 import React, { useContext, useRef, useState } from "react";
 import clsx from "clsx";
-// import { flushSync } from "react-dom";
 import { deepEqual } from "fast-equals";
 
-// import { DragDropProvider } from "./DragDropContext";
 import { DragDropContext } from "./DragDropContext";
-import { FlexItem } from "./FlexItem";
+import { FlexItem, type TFlexLayoutItem } from "./FlexItem";
 import {
   childrenEqual,
   synchronizeFlexLayoutWithChildren,
@@ -939,7 +937,7 @@ export default class ReactFlexLayout extends React.Component<Props, State> {
 
     layout = layout.filter((item) => !item.i.startsWith("__external__"));
 
-    const newItem: FlexLayoutItem = {
+    const newItem: TFlexLayoutItem = {
       ...placeholder,
       i: originalId,
       placeholder: false,
