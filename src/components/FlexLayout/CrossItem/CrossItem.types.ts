@@ -7,9 +7,9 @@ export interface TPartialPosition {
   width: number;
 }
 
-export type TFlexPosition = Pick<TPartialPosition, "left" | "top">;
+export type TCrossPosition = Pick<TPartialPosition, "left" | "top">;
 
-export interface TFlexDragEvent {
+export interface TCrossDragEvent {
   event: Event;
   newPosition: TPartialPosition;
   node: HTMLElement;
@@ -32,7 +32,7 @@ export type TFlexJustifyContent =
   | "space-evenly";
 export type TFlexAlignItems = "flex-start" | "flex-end" | "center" | "stretch" | "baseline";
 
-export interface TFlexLayoutItem {
+export interface TCrossItem {
   className?: string;
   style?: React.CSSProperties;
 
@@ -68,32 +68,36 @@ export interface TFlexLayoutItem {
   flexId?: string;
 }
 
+export type TFlexChildElement = React.ReactElement<any>;
+
 export type TFlexItemCallback = (
-  layout: TFlexLayoutItem[],
-  oldItem: TFlexLayoutItem,
-  newItem: TFlexLayoutItem,
-  placeholder: TFlexLayoutItem,
+  layoutItems: TCrossItem[],
+  oldItem: TCrossItem,
+  newItem: TCrossItem,
+  placeholder: TCrossItem | null,
   event: MouseEvent,
   element: HTMLElement
 ) => void;
 
 type TFlexItemDragCallback = (
-  i: TFlexLayoutItem["i"],
-  order: TFlexLayoutItem["order"],
-  eventData: TFlexDragEvent
+  i: TCrossItem["i"],
+  order: TCrossItem["order"],
+  eventData: TCrossDragEvent
 ) => void;
 
 export interface TState {
   animatingPosition: TPartialPosition | null;
+  disableTransitions: boolean;
   draggingPosition: TPartialPosition | null;
   isPendingAnimation: boolean;
-  originalFlexPosition: TFlexPosition | null;
+  originalFlexPosition: TCrossPosition | null;
   pendingAnimationPosition: TPartialPosition | null;
 }
 
-export interface TProps extends TFlexLayoutItem {
-  children: React.DetailedReactHTMLElement<React.HTMLAttributes<HTMLElement>, HTMLElement>;
+export interface TProps extends TCrossItem {
+  children: TFlexChildElement;
   direction?: TFlexDirection;
+  disableTransitions?: boolean;
   externalSize?: { height: number; width: number };
   hidePlaceholder?: boolean;
   isBounded?: boolean;

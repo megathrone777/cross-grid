@@ -99,7 +99,6 @@ const config = defineConfig(({ envMode }) => {
 
     server: {
       host: true,
-      open: true,
       setup: ({ server }): void => {
         server.middlewares.use((request, response, next) => {
           const path = request.url?.split("?")[0];

@@ -1,9 +1,9 @@
 import React from "react";
 
 import { Metadata } from "@/components";
-import { Icon } from "@/ui";
+import { DragDropProvider } from "@/components/FlexLayout/DragDropContext";
 
-import { iconClass, wrapperClass } from "./TestPage.css";
+import { Content } from "./Content";
 
 const TestPage: React.FC = () => (
   <>
@@ -12,11 +12,10 @@ const TestPage: React.FC = () => (
       title="React App | Test page"
     />
 
-    <div className={wrapperClass}>
-      <Icon
-        className={iconClass}
-        id="car"
-      />
+    <div style={{ paddingInline: 16 }}>
+      <DragDropProvider>
+        <Content />
+      </DragDropProvider>
     </div>
   </>
 );

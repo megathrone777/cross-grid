@@ -35,15 +35,6 @@ globalStyle("p", {
   textWrap: "pretty",
 });
 
-globalStyle("::-webkit-scrollbar", {
-  backgroundColor: "white",
-  width: 5,
-});
-
-globalStyle("::-webkit-scrollbar-thumb", ({ colors }) => ({
-  backgroundColor: colors.amber,
-}));
-
 globalStyle("html", {
   overflowY: "scroll",
 });

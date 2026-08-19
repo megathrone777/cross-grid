@@ -2,13 +2,16 @@ import React, { cloneElement, useEffect, useRef, useState } from "react";
 import { DraggableCore, type DraggableEventHandler } from "react-draggable";
 import clsx from "clsx";
 
-import type { TFlexPosition, TPartialPosition, TProps, TState } from "./FlexItem.types";
+import type { TCrossPosition, TPartialPosition, TProps, TState } from "./CrossItem.types";
 
-const FlexItem: React.FC<TProps> = ({
+const transitionResetDelayMs: number = 50;
+
+const CrossItem: React.FC<TProps> = ({
   cancelSelector: cancel = "",
   children,
   className = "",
   direction,
+  disableTransitions: disableTransitionsProp,
   dragDropContext,
   enableCrossGridDrag,
   flexGrow,
@@ -38,9 +41,11 @@ const FlexItem: React.FC<TProps> = ({
 }) => {
   const animationTimeoutRef = useRef<NodeJS.Timeout>(null);
   const nodeRef = useRef<HTMLElement>(null);
+  const transitionTimeoutRef = useRef<NodeJS.Timeout>(null);
 
   const [state, setState] = useState<TState>({
     animatingPosition: null,
+    disableTransitions: false,
     draggingPosition: null,
     isPendingAnimation: false,
     originalFlexPosition: null,
@@ -48,6 +53,7 @@ const FlexItem: React.FC<TProps> = ({
   });
   const {
     animatingPosition,
+    disableTransitions,
     draggingPosition,
     isPendingAnimation,
     originalFlexPosition,
@@ -117,7 +123,7 @@ const FlexItem: React.FC<TProps> = ({
     if (!offsetParent) return;
 
     const nodeRect: DOMRect = node.getBoundingClientRect();
-    const originalFlexPosition: TFlexPosition = {
+    const originalFlexPosition: TCrossPosition = {
       left: node.offsetLeft,
       top: node.offsetTop,
     };
@@ -272,14 +278,23 @@ const FlexItem: React.FC<TProps> = ({
       clearTimeout(animationTimeoutRef.current);
     }
 
+    if (transitionTimeoutRef.current) {
+      clearTimeout(transitionTimeoutRef.current);
+    }
+
     animationTimeoutRef.current = setTimeout((): void => {
       setState(
         (prevState: TState): TState => ({
           ...prevState,
           animatingPosition: null,
+          disableTransitions: true,
           originalFlexPosition: null,
         })
       );
+
+      transitionTimeoutRef.current = setTimeout((): void => {
+        setState((prevState: TState): TState => ({ ...prevState, disableTransitions: false }));
+      }, transitionResetDelayMs);
     }, 200);
 
     return onDragStop(i, order, {
@@ -301,12 +316,13 @@ const FlexItem: React.FC<TProps> = ({
     </DraggableCore>
   );
 
-  const classes = clsx("react-flex-item", className, {
+  const classes = clsx("cross-grid-item", className, {
     static: isStatic,
     "react-draggable": isDraggable,
     "react-draggable-dragging": Boolean(draggingPosition),
     "react-flex-animating": Boolean(animatingPosition),
     "react-flex-pending-animation": isPendingAnimation,
+    "react-flex-no-transition": Boolean(disableTransitionsProp || disableTransitions),
     cssTransforms: useCSSTransforms,
   });
   const childStyle: React.CSSProperties = {
@@ -351,7 +367,7 @@ const FlexItem: React.FC<TProps> = ({
       }
 
       const placeholder = node.offsetParent.querySelector<HTMLElement>(
-        `.react-flex-placeholder[data-placeholder-for="${i}"]`
+        `.cross-grid-placeholder[data-placeholder-for="${i}"]`
       );
       const rect = node.getBoundingClientRect();
 
@@ -376,6 +392,7 @@ const FlexItem: React.FC<TProps> = ({
   useEffect(
     (): VoidFunction => () => {
       if (animationTimeoutRef.current) clearTimeout(animationTimeoutRef.current);
+      if (transitionTimeoutRef.current) clearTimeout(transitionTimeoutRef.current);
     },
     []
   );
@@ -432,4 +449,4 @@ const FlexItem: React.FC<TProps> = ({
   return newChild;
 };
 
-export { FlexItem };
+export { CrossItem };

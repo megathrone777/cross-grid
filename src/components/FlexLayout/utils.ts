@@ -1,7 +1,7 @@
 import React from "react";
 import { deepEqual } from "fast-equals";
 
-import type { TFlexLayoutItem } from "./FlexItem";
+import type { TFlexChildElement, TFlexLayoutItem } from "./FlexItem";
 
 export const getLayoutBottom = (layoutItems: TFlexLayoutItem[]): number => {
   let max = 0;
@@ -97,13 +97,13 @@ export const sortFlexLayoutItemsByOrder = (layoutItems: TFlexLayoutItem[]): TFle
 
 export const synchronizeFlexLayoutWithChildren = (
   layoutItems: TFlexLayoutItem[],
-  children: React.ReactElement[]
+  children: TFlexChildElement | TFlexChildElement[]
 ): TFlexLayoutItem[] => {
   layoutItems = layoutItems || [];
 
   const newLayout: TFlexLayoutItem[] = [];
 
-  React.Children.forEach(children, (child: React.ReactElement, index: number) => {
+  React.Children.forEach(children, (child: TFlexChildElement, index: number) => {
     if (!child || !child.key) return;
     const existingItem = getFlexLayoutItem(layoutItems, `${child.key}`);
 
@@ -125,7 +125,10 @@ export const synchronizeFlexLayoutWithChildren = (
   return newLayout;
 };
 
-export const childrenEqual = (a: React.ReactElement[], b: React.ReactElement[]): boolean =>
+export const childrenEqual = (
+  a: TFlexChildElement | TFlexChildElement[],
+  b: TFlexChildElement | TFlexChildElement[]
+): boolean =>
   deepEqual(
     React.Children.map(a, (c) => ({ key: c?.key })),
     React.Children.map(b, (c) => ({ key: c?.key }))

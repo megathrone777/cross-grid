@@ -1,5 +1,10 @@
 import type React from "react";
-import type { TFlexDirection, TFlexItemCallback, TFlexLayoutItem } from "./FlexItem";
+import type {
+  TFlexChildElement,
+  TFlexDirection,
+  TFlexItemCallback,
+  TFlexLayoutItem,
+} from "./FlexItem";
 
 interface TFlexLayoutElement {
   collectItemBounds: () => void;
@@ -51,17 +56,17 @@ export interface TFlexLayout {
   onLayoutChange?: (newLayoutItems: TFlexLayoutItem[]) => void;
 
   ref?: { current: TFlexLayoutElement | null };
-  renderDroppingItem?: (layoutItem: TFlexLayoutItem) => React.ReactElement;
+  renderDroppingItem?: (layoutItem: TFlexLayoutItem) => TFlexChildElement;
   style?: React.CSSProperties;
   transformScale?: number;
   useCSSTransforms?: boolean;
 }
 
 export interface TState {
-  // propsLayout?: FlexLayout;
   activeDrag: null | TFlexLayoutItem;
-  children: React.ReactElement[];
+  children: TFlexChildElement | TFlexChildElement[];
   currentOrder: null | string[];
+  disableTransitions: boolean;
   hiddenDragItem: null | string;
   insertionIndicator: {
     index: number;
@@ -77,6 +82,5 @@ export interface TState {
 }
 
 export interface TProps extends TFlexLayout {
-  // React.DetailedReactHTMLElement<React.HTMLAttributes<HTMLElement>, HTMLElement>
-  children: React.ReactElement[];
+  children: TFlexChildElement | TFlexChildElement[];
 }
