@@ -1,20 +1,12 @@
 import { create } from "zustand";
 
-import type { TCrossGridStore, TDropTargetConfig } from "./CrossGridStore.types";
-
-// Which drop target the pointer was over last, for onDragEnter/onDragLeave/onDragOver bookkeeping
-// in updateDrag/endDrag below. Deliberately kept outside the store: it's scratch state private to
-// this module, not something any component should read or re-render on.
-let previousOverTargetId: string | null = null;
+import type { TDropTargetConfig } from "cross-grid";
+import type { TCrossGridStore } from "./CrossGridStore.types";
 
 const CrossGridStore = create<TCrossGridStore>()((set, get) => ({
   activeDropTargetId: null,
   dragState: null,
-  // Registry of mounted drop targets (CrossGrid instances, external containers, ...). Mutated in
-  // place rather than replaced via `set`, so registering/unregistering a target never triggers a
-  // re-render in components that only read reactive slices of this store.
   dropTargets: new Map<string, TDropTargetConfig>(),
-  transformItem: undefined,
 
   endDrag: (droppedOnTargetId) => {
     const { dragState, dropTargets } = get();
@@ -29,21 +21,10 @@ const CrossGridStore = create<TCrossGridStore>()((set, get) => ({
           : targetConfig.acceptsDrop);
 
       if (targetConfig && acceptsDrop) {
-        if (targetConfig.type === "grid" || targetConfig.type === "flex") {
-          dropTargets.get(dragState.sourceId)?.onItemRemoved?.(dragState.crossItem.i);
-        }
-
-        if (targetConfig.type === "external") {
-          targetConfig.onDrop?.(dragState.crossItem, dragState.mouseX, dragState.mouseY);
-          dropTargets.get(dragState.sourceId)?.onItemRemoved?.(dragState.crossItem.i);
-        }
+        dropTargets.get(dragState.sourceId)?.onItemRemoved?.(dragState.crossItem.i);
       }
-    } else if (previousOverTargetId) {
-      const prevTarget = dropTargets.get(previousOverTargetId);
-      if (prevTarget?.type === "external") prevTarget.onDragLeave?.(dragState.crossItem);
     }
 
-    previousOverTargetId = null;
     set({ activeDropTargetId: null, dragState: null });
   },
 
@@ -110,18 +91,15 @@ const CrossGridStore = create<TCrossGridStore>()((set, get) => ({
     };
   },
 
-  // zustand's `set`/`get` apply synchronously, so this can just read current state directly —
-  // no separate synchronous ref/flag needed the way React state would have required one.
   isDragging: () => get().dragState !== null,
 
-  registerDropTarget: (id, element, type, config) => {
-    get().dropTargets.set(id, { ...config, element, id, type });
+  registerDropTarget: (id, element, config) => {
+    get().dropTargets.set(id, { ...config, element, id });
   },
 
   setTransformItem: (transformItem) => set({ transformItem }),
 
   startDrag: (sourceId, crossItem, mouseX, mouseY, offsetX, offsetY, draggedNode) => {
-    previousOverTargetId = null;
     set({
       activeDropTargetId: null,
       dragState: { crossItem, draggedNode, mouseX, mouseY, offsetX, offsetY, sourceId },
@@ -133,7 +111,7 @@ const CrossGridStore = create<TCrossGridStore>()((set, get) => ({
   },
 
   updateDrag: (mouseX, mouseY) => {
-    const { dragState, dropTargets, findInnermostTarget } = get();
+    const { dragState, findInnermostTarget } = get();
     if (!dragState) return;
 
     const currentOverTargetId = findInnermostTarget(
@@ -142,27 +120,6 @@ const CrossGridStore = create<TCrossGridStore>()((set, get) => ({
       dragState.sourceId,
       dragState.crossItem
     );
-
-    if (currentOverTargetId !== previousOverTargetId) {
-      if (previousOverTargetId) {
-        const prevTarget = dropTargets.get(previousOverTargetId);
-        if (prevTarget?.type === "external") prevTarget.onDragLeave?.(dragState.crossItem);
-      }
-
-      if (currentOverTargetId) {
-        const currentTarget = dropTargets.get(currentOverTargetId);
-        if (currentTarget?.type === "external") {
-          currentTarget.onDragEnter?.(dragState.crossItem, mouseX, mouseY);
-        }
-      }
-
-      previousOverTargetId = currentOverTargetId;
-    } else if (currentOverTargetId) {
-      const currentTarget = dropTargets.get(currentOverTargetId);
-      if (currentTarget?.type === "external") {
-        currentTarget.onDragOver?.(dragState.crossItem, mouseX, mouseY);
-      }
-    }
 
     set({ activeDropTargetId: currentOverTargetId, dragState: { ...dragState, mouseX, mouseY } });
   },

@@ -13,15 +13,15 @@ const config = defineConfig(({ envMode }) => {
 
   return {
     dev: {
+      cliShortcuts: {
+        help: false,
+      },
+
       client: {
         overlay: {
           errors: true,
           runtime: true,
         },
-      },
-
-      cliShortcuts: {
-        help: false,
       },
 
       progressBar: true,

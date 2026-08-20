@@ -3,19 +3,17 @@ import { flushSync } from "react-dom";
 import { deepEqual } from "fast-equals";
 
 import { CrossGridStore } from "@/store";
+import { crossGridUtils } from "@/utils";
+
+import { CrossItem } from "./CrossItem";
 
 import { crossGridClass } from "./CrossGrid.css";
-import {
-  childrenEqual,
-  synchronizeCrossGridWithChildren,
-  getCrossItem,
-  noop,
-} from "./crossGridUtils";
-import { CrossItem, type TCrossDragEvent, type TCrossItem } from "./CrossItem";
 import { crossItemClass, crossItemPlaceholderClass } from "./CrossItem/CrossItem.css";
 
+import type { TCrossDragEvent, TCrossItem } from "cross-grid";
 import type { TProps, TState } from "./CrossGrid.types";
 
+const noop = (): void => {};
 const transitionResetDelayMs: number = 50;
 
 const CrossGrid: React.FC<TProps> = (props) => {
@@ -25,7 +23,7 @@ const CrossGrid: React.FC<TProps> = (props) => {
     className = "",
     crossGridAcceptsDrop = true,
     crossItems: crossItemsProp = [],
-    direction = "row",
+    flexDirection = "row",
     draggableCancel = "",
     draggableHandle = "",
     enableCrossGridDrag = false,
@@ -40,7 +38,6 @@ const CrossGrid: React.FC<TProps> = (props) => {
     onItemsChange = noop,
     renderDroppingItem,
     style = {},
-    transformScale = 1,
   } = props;
 
   const crossRef = useRef<HTMLDivElement>(null);
@@ -65,7 +62,7 @@ const CrossGrid: React.FC<TProps> = (props) => {
   const [state, setState] = useState<TState>({
     activeDrag: null,
     children: [],
-    crossItems: synchronizeCrossGridWithChildren(crossItemsProp, children),
+    crossItems: crossGridUtils.synchWithChildren(crossItemsProp, children),
     currentOrder: null,
     disableTransitions: false,
     hiddenDragItem: null,
@@ -91,19 +88,19 @@ const CrossGrid: React.FC<TProps> = (props) => {
 
   if (!activeDrag) {
     const crossItemsPropChanged = !deepEqual(crossItemsProp, prevCrossItemsPropRef.current);
-    const childrenChanged = !childrenEqual(children, prevChildrenPropRef.current);
+    const childrenChanged = !crossGridUtils.childrenEqual(children, prevChildrenPropRef.current);
 
     if (crossItemsPropChanged || childrenChanged) {
       const newLayoutBase = crossItemsPropChanged ? crossItemsProp : crossItems;
-      const newCrossItems = synchronizeCrossGridWithChildren(newLayoutBase, children);
+      const newCrossItems = crossGridUtils.synchWithChildren(newLayoutBase, children);
 
       prevCrossItemsPropRef.current = crossItemsProp;
       prevChildrenPropRef.current = children;
 
       setState((prevState: TState): TState => ({
         ...prevState,
-        crossItems: newCrossItems,
         children,
+        crossItems: newCrossItems,
       }));
     }
   }
@@ -127,7 +124,7 @@ const CrossGrid: React.FC<TProps> = (props) => {
   };
 
   const renumberOrders = (items: TCrossItem[]): TCrossItem[] => {
-    const isReversed = direction === "row-reverse" || direction === "column-reverse";
+    const isReversed = flexDirection === "row-reverse" || flexDirection === "column-reverse";
 
     return items.map((item, index) => {
       const orderValue = isReversed ? items.length - 1 - index : index;
@@ -136,7 +133,7 @@ const CrossGrid: React.FC<TProps> = (props) => {
   };
 
   const findItemAtPosition = (mouseX: number, mouseY: number): string | null => {
-    const isHorizontal = direction === "row" || direction === "row-reverse";
+    const isHorizontal = flexDirection === "row" || flexDirection === "row-reverse";
     const halfGap = gap / 2;
     let closestItemId: string | null = null;
     let closestDistance = Infinity;
@@ -169,9 +166,9 @@ const CrossGrid: React.FC<TProps> = (props) => {
   };
 
   const clearDropState = (): Partial<TState> => ({
+    hiddenDragItem: null,
     isDropActive: false,
     isDropSource: false,
-    hiddenDragItem: null,
   });
 
   const clearDragState = (): Partial<TState> => {
@@ -179,9 +176,9 @@ const CrossGrid: React.FC<TProps> = (props) => {
 
     return {
       activeDrag: null,
+      currentOrder: null,
       oldCrossItems: null,
       oldDragItem: null,
-      currentOrder: null,
       transforms: new Map(),
     };
   };
@@ -267,9 +264,8 @@ const CrossGrid: React.FC<TProps> = (props) => {
     mouseX: number,
     mouseY: number
   ): string[] | null => {
-    const isHorizontal = direction === "row" || direction === "row-reverse";
+    const isHorizontal = flexDirection === "row" || flexDirection === "row-reverse";
     const halfGap = gap / 2;
-
     const hoveredItemId = findItemAtPosition(mouseX, mouseY);
 
     if (hoveredItemId) {
@@ -328,8 +324,8 @@ const CrossGrid: React.FC<TProps> = (props) => {
     draggedRect: DOMRect
   ): Map<string, { x: number; y: number }> => {
     const transformsMap = new Map<string, { x: number; y: number }>();
-    const isHorizontal = direction === "row" || direction === "row-reverse";
-    const isReversed = direction === "row-reverse" || direction === "column-reverse";
+    const isHorizontal = flexDirection === "row" || flexDirection === "row-reverse";
+    const isReversed = flexDirection === "row-reverse" || flexDirection === "column-reverse";
     const draggedSize = (isHorizontal ? draggedRect.width : draggedRect.height) + gap;
     const directionMultiplier = isReversed ? -1 : 1;
 
@@ -413,7 +409,7 @@ const CrossGrid: React.FC<TProps> = (props) => {
       return originalOrderRef.current.indexOf(hoveredItemId);
     }
 
-    const isHorizontal = direction === "row" || direction === "row-reverse";
+    const isHorizontal = flexDirection === "row" || flexDirection === "row-reverse";
     const halfGap = gap / 2;
 
     const [firstId] = realItems;
@@ -461,7 +457,6 @@ const CrossGrid: React.FC<TProps> = (props) => {
       minHeight: transformedItem.minHeight,
       minWidth: transformedItem.minWidth,
       order: crossItems.length,
-      placeholder: true,
     };
     const newCrossItems = [...crossItems, externalItem];
 
@@ -495,7 +490,7 @@ const CrossGrid: React.FC<TProps> = (props) => {
 
     const newTransforms = calculateTransforms(externalId, newOrder, draggedRect);
 
-    setState((prev) => ({ ...prev, transforms: new Map(newTransforms), currentOrder: newOrder }));
+    setState((prev) => ({ ...prev, currentOrder: newOrder, transforms: new Map(newTransforms) }));
   };
 
   const clearExternalDragState = (): void => {
@@ -511,8 +506,8 @@ const CrossGrid: React.FC<TProps> = (props) => {
       ...prevState,
       ...clearDragState(),
       crossItems: prevState.oldCrossItems || prevState.crossItems,
-      isDropActive: false,
       disableTransitions: true,
+      isDropActive: false,
     }));
 
     collectItemBounds();
@@ -572,13 +567,12 @@ const CrossGrid: React.FC<TProps> = (props) => {
     const newItem: TCrossItem = {
       ...placeholder,
       i: originalId,
-      placeholder: false,
     };
 
     newCrossItems = [...newCrossItems, newItem];
 
     if (currentOrder && currentOrder.length > 0) {
-      const isReversed = direction === "row-reverse" || direction === "column-reverse";
+      const isReversed = flexDirection === "row-reverse" || flexDirection === "column-reverse";
       const orderMap = new Map<string, number>();
 
       currentOrder.forEach((itemId, index) => {
@@ -616,7 +610,7 @@ const CrossGrid: React.FC<TProps> = (props) => {
   };
 
   const updatePlaceholderPosition = (itemId: string, mouseX: number, mouseY: number): void => {
-    const l = getCrossItem(crossItems, itemId);
+    const l = crossGridUtils.getItemById(crossItems, itemId);
     if (!l || itemBoundsRef.current.size === 0) return;
 
     let shouldCollapseItem = false;
@@ -699,16 +693,14 @@ const CrossGrid: React.FC<TProps> = (props) => {
     _order: number,
     eventData: TCrossDragEvent
   ): void => {
-    const l = getCrossItem(crossItems, itemId);
+    const l = crossGridUtils.getItemById(crossItems, itemId);
     if (!l) return;
 
     collectItemBounds();
 
-    const placeholder: TCrossItem = { ...l, placeholder: true };
-
     setState((prev) => ({
       ...prev,
-      activeDrag: placeholder,
+      activeDrag: l,
       currentOrder: null,
       oldCrossItems: prev.crossItems,
       oldDragItem: l,
@@ -719,7 +711,7 @@ const CrossGrid: React.FC<TProps> = (props) => {
   };
 
   const handleItemDrag = (itemId: string, _order: number, eventData: TCrossDragEvent): void => {
-    const l = getCrossItem(crossItems, itemId);
+    const l = crossGridUtils.getItemById(crossItems, itemId);
     if (!l) return;
 
     const { event, node, newPosition } = eventData;
@@ -727,9 +719,9 @@ const CrossGrid: React.FC<TProps> = (props) => {
 
     if (mouseEvent) {
       currentDragMousePositionRef.current = {
+        draggedId: itemId,
         mouseX: mouseEvent.clientX,
         mouseY: mouseEvent.clientY,
-        draggedId: itemId,
       };
     }
 
@@ -805,12 +797,12 @@ const CrossGrid: React.FC<TProps> = (props) => {
       flushSync(() => {
         setState((prev) => ({
           ...prev,
-          transforms: new Map(newTransforms),
-          currentOrder: newOrder,
           activeDrag: prev.activeDrag ? { ...prev.activeDrag, isHidden: false } : prev.activeDrag,
+          currentOrder: newOrder,
           hiddenDragItem: null,
-          isDropSource: isSourceFlex,
           isDropActive: isSourceFlex,
+          isDropSource: isSourceFlex,
+          transforms: new Map(newTransforms),
         }));
       });
     }
@@ -819,7 +811,7 @@ const CrossGrid: React.FC<TProps> = (props) => {
   };
 
   const handleItemDragStop = (itemId: string, _order: number, eventData: TCrossDragEvent): void => {
-    const l = getCrossItem(crossItems, itemId);
+    const l = crossGridUtils.getItemById(crossItems, itemId);
     if (!l) return;
 
     const { event, node } = eventData;
@@ -827,7 +819,7 @@ const CrossGrid: React.FC<TProps> = (props) => {
     let newLayoutItems = crossItems;
 
     if (currentOrder && currentOrder.length > 0) {
-      const isReversed = direction === "row-reverse" || direction === "column-reverse";
+      const isReversed = flexDirection === "row-reverse" || flexDirection === "column-reverse";
       const orderMap = new Map<string, number>();
 
       currentOrder.forEach((orderedId, index) => {
@@ -867,16 +859,12 @@ const CrossGrid: React.FC<TProps> = (props) => {
   ): React.ReactElement | null => {
     if (!child || !child.key) return null;
 
-    // Consumer-supplied children are typed as plain React.ReactElement at the public API
-    // boundary (so consumers never need to import a library-specific element type); this cast
-    // narrows to the shape actually read below.
     const childProps = child.props as { className?: string; style?: React.CSSProperties };
+    const l = crossGridUtils.getItemById(crossItems, `${child.key}`);
 
-    const l = getCrossItem(crossItems, `${child.key}`);
     if (!l) return null;
 
-    const draggable =
-      typeof l.isDraggable === "boolean" ? l.isDraggable : !l.isStatic && isItemDraggable;
+    const draggable = typeof l.isDraggable === "boolean" ? l.isDraggable : isItemDraggable;
 
     const isExternalPlaceholder = l.i.startsWith("__external__");
 
@@ -894,19 +882,13 @@ const CrossGrid: React.FC<TProps> = (props) => {
         cancelSelector={draggableCancel}
         className={childProps.className}
         crossId={id}
-        direction={direction}
         disableTransitions={isExternalPlaceholder}
-        enableCrossGridDrag={enableCrossGridDrag}
         flexGrow={l.flexGrow}
         flexShrink={l.flexShrink}
         handleSelector={draggableHandle}
-        hidePlaceholder={hidePlaceholder}
         i={l.i}
-        isBounded={isBounded}
         isDraggable={draggable && !isExternalPlaceholder}
-        isExternalPlaceholder={isExternalPlaceholder}
         isHidden={hidden}
-        isStatic={l.isStatic || isExternalPlaceholder}
         maxHeight={l.maxHeight}
         maxWidth={l.maxWidth}
         minHeight={l.minHeight}
@@ -915,10 +897,16 @@ const CrossGrid: React.FC<TProps> = (props) => {
         onDragStart={handleItemDragStart}
         onDragStop={handleItemDragStop}
         order={l.order}
-        placeholderTransform={placeholderTransform}
-        scale={transformScale}
         style={childProps.style}
         transformOffset={transform}
+        {...{
+          enableCrossGridDrag,
+          flexDirection,
+          hidePlaceholder,
+          isBounded,
+          isExternalPlaceholder,
+          placeholderTransform,
+        }}
       >
         {child}
       </CrossItem>
@@ -1021,15 +1009,14 @@ const CrossGrid: React.FC<TProps> = (props) => {
 
     const { registerDropTarget, unregisterDropTarget } = CrossGridStore.getState();
 
-    registerDropTarget(id, crossRef.current, "flex", {
+    registerDropTarget(id, crossRef.current, {
       acceptsDrop: getAcceptsDrop(),
       containerHeight: getContainerHeight(),
-      direction,
       element: crossRef.current,
+      flexDirection,
       gap,
       id,
       onItemRemoved: (itemId) => latestOnItemRemovedRef.current(itemId),
-      type: "flex",
     });
 
     return () => {
@@ -1066,12 +1053,12 @@ const CrossGrid: React.FC<TProps> = (props) => {
     if (!enableCrossGridDrag || !id) return;
 
     CrossGridStore.getState().updateDropTargetConfig(id, {
-      direction,
-      gap,
-      containerHeight: getContainerHeight(),
       acceptsDrop: getAcceptsDrop(),
+      containerHeight: getContainerHeight(),
+      flexDirection,
+      gap,
     });
-  }, [direction, gap, crossGridAcceptsDrop]);
+  }, [flexDirection, gap, crossGridAcceptsDrop]);
 
   useEffect(() => {
     const previousLayoutItems = prevCrossItemsPropRef.current;
@@ -1119,8 +1106,8 @@ const CrossGrid: React.FC<TProps> = (props) => {
 
                 setState((prev) => ({
                   ...prev,
-                  transforms: new Map(newTransforms),
                   currentOrder: newOrderArray,
+                  transforms: new Map(newTransforms),
                 }));
               }
 
@@ -1154,11 +1141,11 @@ const CrossGrid: React.FC<TProps> = (props) => {
     .filter(Boolean)
     .join(" ");
   const mergedStyle: React.CSSProperties = {
-    display: "flex",
-    flexDirection: direction,
-    justifyContent,
     alignItems,
+    display: "flex",
+    flexDirection,
     gap: `${gap}px`,
+    justifyContent,
     position: "relative",
     ...style,
   };

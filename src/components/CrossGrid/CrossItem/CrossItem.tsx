@@ -4,7 +4,9 @@ import { DraggableCore, type DraggableEventHandler } from "react-draggable";
 import { CrossGridStore } from "@/store";
 
 import { crossItemClass, crossItemPlaceholderClass } from "./CrossItem.css";
-import type { TCrossPosition, TCrossPartialPosition, TProps, TState } from "./CrossItem.types";
+
+import type { TCrossPosition, TCrossPartialPosition } from "cross-grid";
+import type { TProps, TState } from "./CrossItem.types";
 
 const transitionResetDelayMs: number = 50;
 
@@ -12,7 +14,7 @@ const CrossItem: React.FC<TProps> = ({
   cancelSelector: cancel = "",
   children,
   className = "",
-  direction,
+  flexDirection,
   disableTransitions: disableTransitionsProp,
   enableCrossGridDrag,
   flexGrow,
@@ -34,7 +36,6 @@ const CrossItem: React.FC<TProps> = ({
   onDragStop,
   order,
   placeholderTransform,
-  scale = 1,
   style,
   transformOffset,
 }) => {
@@ -84,9 +85,9 @@ const CrossItem: React.FC<TProps> = ({
     }
 
     const flexStyles: React.CSSProperties = {
-      order,
       flexGrow,
       flexShrink,
+      order,
     };
 
     if (minWidth != null) flexStyles.minWidth = `${minWidth}px`;
@@ -162,8 +163,8 @@ const CrossItem: React.FC<TProps> = ({
 
     return onDragStart(i, order, {
       event,
-      node,
       newPosition,
+      node,
     });
   };
 
@@ -192,7 +193,7 @@ const CrossItem: React.FC<TProps> = ({
       }
     }
 
-    const newPosition: TCrossPartialPosition = { left, height, top, width };
+    const newPosition: TCrossPartialPosition = { height, left, top, width };
 
     setState((prevState: TState): TState => ({ ...prevState, draggingPosition: newPosition }));
 
@@ -202,8 +203,8 @@ const CrossItem: React.FC<TProps> = ({
 
     return onDrag(i, order, {
       event,
-      node,
       newPosition,
+      node,
     });
   };
 
@@ -281,14 +282,14 @@ const CrossItem: React.FC<TProps> = ({
 
     return onDragStop(i, order, {
       event,
-      node,
       newPosition,
+      node,
     });
   };
 
   const mixinDraggable = (childElement: React.ReactNode, isDraggable: boolean): React.ReactNode => (
     <DraggableCore
-      {...{ cancel, handle, nodeRef, scale }}
+      {...{ cancel, handle, nodeRef }}
       disabled={!isDraggable}
       onDrag={handleDrag}
       onStart={handleDragStart}
@@ -324,11 +325,13 @@ const CrossItem: React.FC<TProps> = ({
   }
 
   let newChild = cloneElement(children as React.ReactElement<Record<string, unknown>>, {
-    "data-rgl-item-id": i,
     className: [childProps.className, classes].filter(Boolean).join(" "),
+    "data-rgl-item-id": i,
+
     ref: (node: HTMLElement | null) => {
       nodeRef.current = node;
     },
+
     style: childStyle,
   }) as React.ReactNode;
 
@@ -394,7 +397,7 @@ const CrossItem: React.FC<TProps> = ({
     };
 
     if (sizeSource) {
-      const isHorizontal: boolean = direction === "row" || direction === "row-reverse";
+      const isHorizontal: boolean = flexDirection === "row" || flexDirection === "row-reverse";
 
       if (isHorizontal) {
         placeholderStyle.width = `${sizeSource.width}px`;

@@ -1,46 +1,10 @@
-import type { TCrossItem } from "../../components/CrossGrid/CrossItem/CrossItem.types";
-
-export interface TDragState {
-  crossItem: TCrossItem;
-  draggedNode?: HTMLElement;
-  mouseX: number;
-  mouseY: number;
-  offsetX: number;
-  offsetY: number;
-  sourceId: string;
-}
-
-export interface TDropState {
-  draggedItem: null | TCrossItem;
-  isActive: boolean;
-  isSource: boolean;
-}
-
-export type TDropTargetType = "external" | "flex" | "grid";
-
-export interface TDropTargetConfig {
-  acceptsDrop: ((crossItem: TCrossItem, sourceId: string) => boolean) | boolean;
-  containerHeight?: number;
-  direction?: "column-reverse" | "column" | "row-reverse" | "row";
-  element: HTMLElement;
-  gap?: number;
-  id: string;
-  margin?: [number, number];
-  rowHeight?: number;
-  type: TDropTargetType;
-
-  onDragEnter?: (crossItem: TCrossItem, mouseX: number, mouseY: number) => void;
-  onDragLeave?: (crossItem: TCrossItem) => void;
-  onDragOver?: (crossItem: TCrossItem, mouseX: number, mouseY: number) => void;
-  onDrop?: (crossItem: TCrossItem, mouseX: number, mouseY: number) => void;
-  onItemRemoved?: (itemId: string) => void;
-}
-
-export type TTransformItem = (
-  crossItem: TCrossItem,
-  sourceConfig: TDropTargetConfig,
-  targetConfig: TDropTargetConfig
-) => TCrossItem;
+import type {
+  TCrossItem,
+  TDragState,
+  TDropState,
+  TDropTargetConfig,
+  TTransformItem,
+} from "cross-grid";
 
 export interface TCrossGridStoreState {
   activeDropTargetId: null | string;
@@ -62,12 +26,7 @@ export interface TCrossGridStoreActions {
   getDropState: (targetId: string) => TDropState;
   isDragging: () => boolean;
 
-  registerDropTarget: (
-    id: string,
-    element: HTMLElement,
-    type: TDropTargetType,
-    config: TDropTargetConfig
-  ) => void;
+  registerDropTarget: (id: string, element: HTMLElement, config: TDropTargetConfig) => void;
 
   setTransformItem: (transformItem: TTransformItem | undefined) => void;
 

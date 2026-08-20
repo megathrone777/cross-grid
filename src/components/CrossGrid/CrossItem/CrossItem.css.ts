@@ -3,7 +3,7 @@ import { globalStyle, recipe, type RecipeVariants } from "@/theme";
 export const crossItemClass = recipe(({ transitionTimingFunction }) => ({
   base: {
     backgroundColor: "white",
-    transitionDuration: ".2s",
+    transitionDuration: "200ms",
     transitionProperty: "transform, order, flex-grow, flex-shrink, flex-basis",
     transitionTimingFunction,
   },
@@ -15,16 +15,18 @@ export const crossItemClass = recipe(({ transitionTimingFunction }) => ({
       },
     },
 
-    isDragging: {
+    isAnimating: {
       true: {
-        transition: "none",
+        transition: `transform 200ms ${transitionTimingFunction}`,
         zIndex: 3,
       },
     },
 
-    isAnimating: {
+    isDragging: {
       true: {
-        transition: `transform 200ms ${transitionTimingFunction}`,
+        cursor: "grabbing",
+        opacity: 0.8,
+        transition: "none",
         zIndex: 3,
       },
     },
@@ -35,10 +37,11 @@ globalStyle(`${crossItemClass.classNames.variants.isDragging.true} > *`, {
   pointerEvents: "none",
 });
 
-export const crossItemPlaceholderClass = recipe(({ transitionTimingFunction }) => ({
+export const crossItemPlaceholderClass = recipe(({ colors, transitionTimingFunction }) => ({
   base: {
-    background: "red",
-    opacity: 0.2,
+    backgroundColor: colors.cyanLightest,
+    border: `3px dashed ${colors.cyanLighter}`,
+    borderRadius: 8,
     transitionDuration: "100ms",
     userSelect: "none",
     zIndex: 2,

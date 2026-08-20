@@ -9,7 +9,7 @@ const config = defineConfig({
     builtin: true,
   },
 
-  ignorePatterns: ["dist/**", "node_modules/**"],
+  ignorePatterns: ["dist/**", "node_modules/**", "oxfmt.config.ts", "oxlint.config.ts"],
 
   overrides: [
     {
@@ -27,6 +27,7 @@ const config = defineConfig({
     "no-inline-comments": "error",
     "prefer-const": "error",
     "prefer-destructuring": "error",
+    "sort-keys": "error",
 
     "import/first": "error",
     "import/newline-after-import": "error",

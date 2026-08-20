@@ -23,7 +23,7 @@ export const wrapperClass = recipe(({ colors, devices, fonts }) => ({
 
     template: {
       primary: { background: colors.cyan, color: colors.white },
-      secondary: { background: colors.grayLighter, color: colors.black },
+      secondary: { background: colors.gray, color: colors.black },
     },
   },
 

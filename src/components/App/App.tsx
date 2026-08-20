@@ -1,6 +1,8 @@
 import React, { useState } from "react";
 
-import { CrossGrid, type TCrossItem } from "@/components";
+import { CrossGrid } from "@/components";
+
+import type { TCrossItem } from "cross-grid";
 
 const initialCrossItems: TCrossItem[] = [0, 1, 2, 3, 4].map<TCrossItem>((item: number) => ({
   flexGrow: 0,
@@ -13,10 +15,6 @@ const initialCrossItems: TCrossItem[] = [0, 1, 2, 3, 4].map<TCrossItem>((item: n
 const App: React.FC = () => {
   const [crossItems, setCrossItems] = useState<TCrossItem[]>(initialCrossItems);
 
-  const handleDragStart = (_: TCrossItem[]): void => {
-    // console.log(oldItem);
-  };
-
   const handleDragStop = (newLayoutItems: TCrossItem[]): void => {
     setCrossItems(newLayoutItems);
   };
@@ -24,12 +22,11 @@ const App: React.FC = () => {
   return (
     <CrossGrid
       {...{ crossItems }}
-      direction="column"
       enableCrossGridDrag={false}
+      flexDirection="column"
       gap={24}
       isBounded
       isDraggable
-      onDragStart={handleDragStart}
       onDragStop={handleDragStop}
     >
       {crossItems.map<React.ReactElement>(({ i }: TCrossItem) => (
