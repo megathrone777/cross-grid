@@ -1,10 +1,10 @@
 import React, { Children, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import clsx from "clsx";
 import { deepEqual } from "fast-equals";
 
 import { CrossGridStore } from "@/store";
 
+import { crossGridClass } from "./CrossGrid.css";
 import {
   childrenEqual,
   synchronizeCrossGridWithChildren,
@@ -12,10 +12,10 @@ import {
   noop,
 } from "./crossGridUtils";
 import { CrossItem, type TCrossDragEvent, type TCrossItem } from "./CrossItem";
+import { crossItemClass, crossItemPlaceholderClass } from "./CrossItem/CrossItem.css";
 
 import type { TProps, TState } from "./CrossGrid.types";
 
-const layoutClassName: string = "cross-grid";
 const transitionResetDelayMs: number = 50;
 
 const CrossGrid: React.FC<TProps> = (props) => {
@@ -81,8 +81,6 @@ const CrossGrid: React.FC<TProps> = (props) => {
     currentOrder,
     disableTransitions,
     hiddenDragItem,
-    isDropActive,
-    isDropSource,
     oldCrossItems,
     oldDragItem,
     transforms,
@@ -215,9 +213,7 @@ const CrossGrid: React.FC<TProps> = (props) => {
     originalOrderRef.current = [];
     collectedContainerBoundsRef.current = crossRef.current.getBoundingClientRect();
 
-    const items = crossRef.current.querySelectorAll<HTMLElement>(
-      ".cross-item:not(.cross-item-placeholder)"
-    );
+    const items = crossRef.current.querySelectorAll<HTMLElement>("[data-rgl-item-id]");
     const itemsWithBounds: { id: string; rect: DOMRect }[] = [];
 
     items.forEach((item) => {
@@ -246,9 +242,7 @@ const CrossGrid: React.FC<TProps> = (props) => {
   const updateItemSizes = (): void => {
     if (!crossRef.current || itemBoundsRef.current.size === 0) return;
 
-    const items = crossRef.current.querySelectorAll<HTMLElement>(
-      ".cross-item:not(.cross-item-placeholder)"
-    );
+    const items = crossRef.current.querySelectorAll<HTMLElement>("[data-rgl-item-id]");
 
     items.forEach((item) => {
       const itemId = item.getAttribute("data-rgl-item-id");
@@ -978,7 +972,7 @@ const CrossGrid: React.FC<TProps> = (props) => {
     return (
       <div
         key="external-placeholder"
-        className="cross-item cross-item-placeholder cross-item-placeholder-dragging"
+        className={`${crossItemClass()} ${crossItemPlaceholderClass({ isDragging: true })}`}
         style={{
           boxSizing: "border-box",
           height: `${height}px`,
@@ -1156,11 +1150,9 @@ const CrossGrid: React.FC<TProps> = (props) => {
     prevActiveDragRef.current = activeDrag;
   });
 
-  const mergedClassName = clsx(layoutClassName, className, {
-    "cross-item-no-transition": disableTransitions,
-    "drop-active": isDropActive,
-    "drop-source": isDropSource,
-  });
+  const mergedClassName = [crossGridClass({ disableTransitions }), className]
+    .filter(Boolean)
+    .join(" ");
   const mergedStyle: React.CSSProperties = {
     display: "flex",
     flexDirection: direction,

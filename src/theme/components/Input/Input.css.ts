@@ -43,7 +43,7 @@ export const iconClass = style({
   height: 22,
 });
 
-export const inputClass = recipe(({ colors, easing, fonts }) => ({
+export const inputClass = recipe(({ colors, fonts, transitionTimingFunction }) => ({
   base: {
     backgroundColor: "transparent",
     borderRadius: 8,
@@ -57,7 +57,7 @@ export const inputClass = recipe(({ colors, easing, fonts }) => ({
     paddingLeft: 40,
     transitionDuration: ".15s",
     transitionProperty: "border-color, box-shadow",
-    transitionTimingFunction: easing,
+    transitionTimingFunction,
     width: "100%",
 
     "::placeholder": {

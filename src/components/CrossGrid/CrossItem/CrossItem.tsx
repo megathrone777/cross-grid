@@ -1,9 +1,9 @@
 import React, { cloneElement, useEffect, useRef, useState } from "react";
 import { DraggableCore, type DraggableEventHandler } from "react-draggable";
-import clsx from "clsx";
 
 import { CrossGridStore } from "@/store";
 
+import { crossItemClass, crossItemPlaceholderClass } from "./CrossItem.css";
 import type { TCrossPosition, TCrossPartialPosition, TProps, TState } from "./CrossItem.types";
 
 const transitionResetDelayMs: number = 50;
@@ -25,7 +25,6 @@ const CrossItem: React.FC<TProps> = ({
   isDraggable,
   isExternalPlaceholder,
   isHidden,
-  isStatic,
   maxHeight,
   maxWidth,
   minHeight,
@@ -299,14 +298,16 @@ const CrossItem: React.FC<TProps> = ({
     </DraggableCore>
   );
 
-  const classes = clsx("cross-item", className, {
-    static: isStatic,
-    "cross-item-draggable": isDraggable,
-    "cross-item-dragging": Boolean(draggingPosition),
-    "cross-item-animating": Boolean(animatingPosition),
-    "cross-item-pending-animation": isPendingAnimation,
-    "cross-item-no-transition": Boolean(disableTransitionsProp || disableTransitions),
-  });
+  const classes = [
+    crossItemClass({
+      disableTransitions: Boolean(disableTransitionsProp || disableTransitions),
+      isAnimating: Boolean(animatingPosition),
+      isDragging: Boolean(draggingPosition),
+    }),
+    className,
+  ]
+    .filter(Boolean)
+    .join(" ");
   const childProps = children.props as { className?: string; style?: React.CSSProperties };
   const childStyle: React.CSSProperties = {
     ...(childProps.style || {}),
@@ -324,7 +325,7 @@ const CrossItem: React.FC<TProps> = ({
 
   let newChild = cloneElement(children as React.ReactElement<Record<string, unknown>>, {
     "data-rgl-item-id": i,
-    className: clsx(childProps.className, classes),
+    className: [childProps.className, classes].filter(Boolean).join(" "),
     ref: (node: HTMLElement | null) => {
       nodeRef.current = node;
     },
@@ -350,7 +351,7 @@ const CrossItem: React.FC<TProps> = ({
       }
 
       const placeholder = node.offsetParent.querySelector<HTMLElement>(
-        `.cross-item-placeholder[data-placeholder-for="${i}"]`
+        `[data-placeholder-for="${i}"]`
       );
       const rect = node.getBoundingClientRect();
 
@@ -408,7 +409,7 @@ const CrossItem: React.FC<TProps> = ({
 
     const placeholderElement: React.ReactElement = (
       <div
-        className="cross-item cross-item-placeholder cross-item-placeholder-dragging"
+        className={`${crossItemClass()} ${crossItemPlaceholderClass({ isDragging: true })}`}
         data-placeholder-for={i}
         key="placeholder"
         style={placeholderStyle}
