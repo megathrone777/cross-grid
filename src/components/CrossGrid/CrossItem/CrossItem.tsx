@@ -2,7 +2,9 @@ import React, { cloneElement, useEffect, useRef, useState } from "react";
 import { DraggableCore, type DraggableEventHandler } from "react-draggable";
 import clsx from "clsx";
 
-import type { TCrossPosition, TPartialPosition, TProps, TState } from "./CrossItem.types";
+import { CrossGridStore } from "@/store";
+
+import type { TCrossPosition, TCrossPartialPosition, TProps, TState } from "./CrossItem.types";
 
 const transitionResetDelayMs: number = 50;
 
@@ -12,7 +14,6 @@ const CrossItem: React.FC<TProps> = ({
   className = "",
   direction,
   disableTransitions: disableTransitionsProp,
-  dragDropContext,
   enableCrossGridDrag,
   flexGrow,
   crossId,
@@ -37,7 +38,6 @@ const CrossItem: React.FC<TProps> = ({
   scale = 1,
   style,
   transformOffset,
-  useCSSTransforms,
 }) => {
   const animationTimeoutRef = useRef<NodeJS.Timeout>(null);
   const nodeRef = useRef<HTMLElement>(null);
@@ -60,14 +60,14 @@ const CrossItem: React.FC<TProps> = ({
     pendingAnimationPosition,
   } = state;
 
-  const setTransformStyle = (styleObj: React.CSSProperties, x: number, y: number) => {
+  const setTransformStyle = (styleObj: React.CSSProperties, x: number, y: number): void => {
     styleObj.transform = `translate(${x}px, ${y}px)`;
   };
 
   const createStyle = (): React.CSSProperties => {
     const positionOverride = draggingPosition || animatingPosition || pendingAnimationPosition;
 
-    if (positionOverride && useCSSTransforms) {
+    if (positionOverride) {
       const translate: string = `translate(${positionOverride.left}px, ${positionOverride.top}px)`;
 
       return {
@@ -95,11 +95,7 @@ const CrossItem: React.FC<TProps> = ({
     if (minHeight != null) flexStyles.minHeight = `${minHeight}px`;
     if (maxHeight != null) flexStyles.maxHeight = `${maxHeight}px`;
 
-    if (
-      transformOffset &&
-      useCSSTransforms &&
-      (transformOffset.x !== 0 || transformOffset.y !== 0)
-    ) {
+    if (transformOffset && (transformOffset.x !== 0 || transformOffset.y !== 0)) {
       setTransformStyle(flexStyles, transformOffset.x, transformOffset.y);
     }
 
@@ -108,7 +104,7 @@ const CrossItem: React.FC<TProps> = ({
 
   const handleDragStart: DraggableEventHandler = (event, { node }) => {
     if (!onDragStart) return;
-    if (dragDropContext?.isDragging?.()) return false;
+    if (CrossGridStore.getState().isDragging()) return false;
 
     event.stopPropagation();
 
@@ -126,23 +122,21 @@ const CrossItem: React.FC<TProps> = ({
       left: node.offsetLeft,
       top: node.offsetTop,
     };
-    const newPosition: TPartialPosition = {
+    const newPosition: TCrossPartialPosition = {
       height: nodeRect.height,
       left: node.offsetLeft,
       top: node.offsetTop,
       width: nodeRect.width,
     };
 
-    setState(
-      (prevState: TState): TState => ({
-        ...prevState,
-        animatingPosition: null,
-        draggingPosition: newPosition,
-        originalCrossPosition,
-      })
-    );
+    setState((prevState: TState): TState => ({
+      ...prevState,
+      animatingPosition: null,
+      draggingPosition: newPosition,
+      originalCrossPosition,
+    }));
 
-    if (enableCrossGridDrag && dragDropContext && crossId) {
+    if (enableCrossGridDrag && crossId) {
       const crossItem = {
         flexGrow,
         flexShrink,
@@ -156,7 +150,7 @@ const CrossItem: React.FC<TProps> = ({
         width: nodeRect.width,
       };
 
-      dragDropContext.startDrag(
+      CrossGridStore.getState().startDrag(
         crossId,
         crossItem,
         event.clientX,
@@ -199,12 +193,12 @@ const CrossItem: React.FC<TProps> = ({
       }
     }
 
-    const newPosition: TPartialPosition = { left, height, top, width };
+    const newPosition: TCrossPartialPosition = { left, height, top, width };
 
     setState((prevState: TState): TState => ({ ...prevState, draggingPosition: newPosition }));
 
-    if (enableCrossGridDrag && dragDropContext && event.clientX != null && event.clientY != null) {
-      dragDropContext.updateDrag(event.clientX, event.clientY);
+    if (enableCrossGridDrag && event.clientX != null && event.clientY != null) {
+      CrossGridStore.getState().updateDrag(event.clientX, event.clientY);
     }
 
     return onDrag(i, order, {
@@ -222,7 +216,7 @@ const CrossItem: React.FC<TProps> = ({
     }
 
     const { height, width } = draggingPosition;
-    const newPosition: TPartialPosition = {
+    const newPosition: TCrossPartialPosition = {
       height,
       left: draggingPosition.left,
       top: draggingPosition.top,
@@ -230,48 +224,40 @@ const CrossItem: React.FC<TProps> = ({
     };
 
     let isMovingToAnotherTarget = false;
-    if (enableCrossGridDrag && dragDropContext && crossId) {
+    if (enableCrossGridDrag && crossId) {
+      const { dragState, endDrag, findInnermostTarget } = CrossGridStore.getState();
       let targetId = null;
 
-      if (dragDropContext.dragState) {
-        targetId = dragDropContext.findInnermostTarget(
-          event.clientX,
-          event.clientY,
-          crossId,
-          dragDropContext.dragState.crossItem
-        );
+      if (dragState) {
+        targetId = findInnermostTarget(event.clientX, event.clientY, crossId, dragState.crossItem);
 
         if (targetId) {
           isMovingToAnotherTarget = true;
         }
       }
 
-      dragDropContext.endDrag(targetId);
+      endDrag(targetId);
 
       if (isMovingToAnotherTarget) return;
     }
 
     if (!originalCrossPosition) {
-      setState(
-        (prevState: TState): TState => ({
-          ...prevState,
-          animatingPosition: null,
-          draggingPosition: null,
-          originalCrossPosition: null,
-        })
-      );
+      setState((prevState: TState): TState => ({
+        ...prevState,
+        animatingPosition: null,
+        draggingPosition: null,
+        originalCrossPosition: null,
+      }));
 
       return;
     }
 
-    setState(
-      (prevState: TState): TState => ({
-        ...prevState,
-        draggingPosition: null,
-        isPendingAnimation: true,
-        pendingAnimationPosition: newPosition,
-      })
-    );
+    setState((prevState: TState): TState => ({
+      ...prevState,
+      draggingPosition: null,
+      isPendingAnimation: true,
+      pendingAnimationPosition: newPosition,
+    }));
 
     if (animationTimeoutRef.current) {
       clearTimeout(animationTimeoutRef.current);
@@ -282,14 +268,12 @@ const CrossItem: React.FC<TProps> = ({
     }
 
     animationTimeoutRef.current = setTimeout((): void => {
-      setState(
-        (prevState: TState): TState => ({
-          ...prevState,
-          animatingPosition: null,
-          disableTransitions: true,
-          originalCrossPosition: null,
-        })
-      );
+      setState((prevState: TState): TState => ({
+        ...prevState,
+        animatingPosition: null,
+        disableTransitions: true,
+        originalCrossPosition: null,
+      }));
 
       transitionTimeoutRef.current = setTimeout((): void => {
         setState((prevState: TState): TState => ({ ...prevState, disableTransitions: false }));
@@ -322,10 +306,10 @@ const CrossItem: React.FC<TProps> = ({
     "cross-item-animating": Boolean(animatingPosition),
     "cross-item-pending-animation": isPendingAnimation,
     "cross-item-no-transition": Boolean(disableTransitionsProp || disableTransitions),
-    cssTransforms: useCSSTransforms,
   });
+  const childProps = children.props as { className?: string; style?: React.CSSProperties };
   const childStyle: React.CSSProperties = {
-    ...(children.props.style || {}),
+    ...(childProps.style || {}),
     ...createStyle(),
   };
 
@@ -338,10 +322,12 @@ const CrossItem: React.FC<TProps> = ({
     childStyle.pointerEvents = "none";
   }
 
-  let newChild = cloneElement(children, {
+  let newChild = cloneElement(children as React.ReactElement<Record<string, unknown>>, {
     "data-rgl-item-id": i,
-    className: clsx(children.props.className, classes),
-    ref: nodeRef,
+    className: clsx(childProps.className, classes),
+    ref: (node: HTMLElement | null) => {
+      nodeRef.current = node;
+    },
     style: childStyle,
   }) as React.ReactNode;
 
@@ -354,13 +340,11 @@ const CrossItem: React.FC<TProps> = ({
       const node = nodeRef.current;
 
       if (!node || !node.offsetParent) {
-        setState(
-          (prevState: TState): TState => ({
-            ...prevState,
-            isPendingAnimation: false,
-            originalCrossPosition: null,
-          })
-        );
+        setState((prevState: TState): TState => ({
+          ...prevState,
+          isPendingAnimation: false,
+          originalCrossPosition: null,
+        }));
 
         return;
       }
@@ -370,19 +354,17 @@ const CrossItem: React.FC<TProps> = ({
       );
       const rect = node.getBoundingClientRect();
 
-      setState(
-        (prevState: TState): TState => ({
-          ...prevState,
-          animatingPosition: {
-            height: rect.height,
-            left: placeholder ? placeholder.offsetLeft : node.offsetLeft,
-            top: placeholder ? placeholder.offsetTop : node.offsetTop,
-            width: rect.width,
-          },
-          isPendingAnimation: false,
-          pendingAnimationPosition: null,
-        })
-      );
+      setState((prevState: TState): TState => ({
+        ...prevState,
+        animatingPosition: {
+          height: rect.height,
+          left: placeholder ? placeholder.offsetLeft : node.offsetLeft,
+          top: placeholder ? placeholder.offsetTop : node.offsetTop,
+          width: rect.width,
+        },
+        isPendingAnimation: false,
+        pendingAnimationPosition: null,
+      }));
     });
 
     return () => cancelAnimationFrame(animationRafId);
@@ -420,11 +402,7 @@ const CrossItem: React.FC<TProps> = ({
       }
     }
 
-    if (
-      placeholderTransform &&
-      useCSSTransforms &&
-      (placeholderTransform.x !== 0 || placeholderTransform.y !== 0)
-    ) {
+    if (placeholderTransform && (placeholderTransform.x !== 0 || placeholderTransform.y !== 0)) {
       setTransformStyle(placeholderStyle, placeholderTransform.x, placeholderTransform.y);
     }
 

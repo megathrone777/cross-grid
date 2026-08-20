@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 
 import { CrossGrid, type TCrossItem } from "@/components";
-// import { useCrossGridStore } from "@/hooks";
 
 const initialCrossItems: TCrossItem[] = [0, 1, 2, 3, 4].map<TCrossItem>((item: number) => ({
   flexGrow: 0,
@@ -12,7 +11,6 @@ const initialCrossItems: TCrossItem[] = [0, 1, 2, 3, 4].map<TCrossItem>((item: n
 }));
 
 const App: React.FC = () => {
-  // const { dragState } = useContext(DragDropContext);
   const [crossItems, setCrossItems] = useState<TCrossItem[]>(initialCrossItems);
 
   const handleDragStart = (_: TCrossItem[]): void => {
@@ -33,7 +31,6 @@ const App: React.FC = () => {
       isDraggable
       onDragStart={handleDragStart}
       onDragStop={handleDragStop}
-      useCSSTransforms
     >
       {crossItems.map<React.ReactElement>(({ i }: TCrossItem) => (
         <div

@@ -4,18 +4,14 @@
 }
 
 .cross-item {
-  transition-duration: 200ms;
-  transition-property: order, flex-grow, flex-shrink, flex-basis;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  /* transition-duration: 200ms;
+  transition-property: transform, order, flex-grow, flex-shrink, flex-basis;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); */
 
-  &.cssTransforms {
-    transition-property: transform, order, flex-grow, flex-shrink, flex-basis;
-  }
-
-  &.cross-item-dragging {
+  /* &.cross-item-dragging {
     transition: none;
     z-index: 3;
-  }
+  } */
 
   &.cross-item-dragging > * {
     pointer-events: none;

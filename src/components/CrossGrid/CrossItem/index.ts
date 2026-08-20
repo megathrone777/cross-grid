@@ -1,7 +1,6 @@
 export { CrossItem } from "./CrossItem";
 export type {
-  TCrossChildElement,
-  TFlexDirection,
+  TCrossDirection,
   TCrossDragEvent,
   TCrossItemCallback,
   TCrossItem,

@@ -1,17 +1,15 @@
-import type { TDragDropContext } from "../DragDropContext";
-
-export interface TPartialPosition {
+export interface TCrossPartialPosition {
   height: number;
   left: number;
   top: number;
   width: number;
 }
 
-export type TCrossPosition = Pick<TPartialPosition, "left" | "top">;
+export type TCrossPosition = Pick<TCrossPartialPosition, "left" | "top">;
 
 export interface TCrossDragEvent {
   event: Event;
-  newPosition: TPartialPosition;
+  newPosition: TCrossPartialPosition;
   node: HTMLElement;
 }
 
@@ -22,15 +20,15 @@ export type DragOverEvent = MouseEvent & {
   };
 };
 
-export type TFlexDirection = "row" | "column" | "row-reverse" | "column-reverse";
-export type TFlexJustifyContent =
+export type TCrossDirection = "row" | "column" | "row-reverse" | "column-reverse";
+export type TCrossJustifyContent =
   | "flex-start"
   | "flex-end"
   | "center"
   | "space-between"
   | "space-around"
   | "space-evenly";
-export type TFlexAlignItems = "flex-start" | "flex-end" | "center" | "stretch" | "baseline";
+export type TCrossAlignItems = "flex-start" | "flex-end" | "center" | "stretch" | "baseline";
 
 export interface TCrossItem {
   className?: string;
@@ -61,14 +59,10 @@ export interface TCrossItem {
   moved?: boolean;
   scale?: number;
   transformOffset?: { x: number; y: number };
-  useCSSTransforms?: boolean;
 
-  dragDropContext?: null | TDragDropContext;
-  enableCrossGridDrag?: boolean;
   crossId?: string;
+  enableCrossGridDrag?: boolean;
 }
-
-export type TCrossChildElement = React.ReactElement<any>;
 
 export type TCrossItemCallback = (
   layoutItems: TCrossItem[],
@@ -79,6 +73,10 @@ export type TCrossItemCallback = (
   element: HTMLElement
 ) => void;
 
+export type TCrossChildElement = React.ReactElement<
+  { className?: string; style?: React.CSSProperties } & Record<string, unknown>
+>;
+
 type TCrossItemDragCallback = (
   i: TCrossItem["i"],
   order: TCrossItem["order"],
@@ -86,17 +84,17 @@ type TCrossItemDragCallback = (
 ) => void;
 
 export interface TState {
-  animatingPosition: TPartialPosition | null;
+  animatingPosition: TCrossPartialPosition | null;
   disableTransitions: boolean;
-  draggingPosition: TPartialPosition | null;
+  draggingPosition: TCrossPartialPosition | null;
   isPendingAnimation: boolean;
   originalCrossPosition: TCrossPosition | null;
-  pendingAnimationPosition: TPartialPosition | null;
+  pendingAnimationPosition: TCrossPartialPosition | null;
 }
 
 export interface TProps extends TCrossItem {
-  children: TCrossChildElement;
-  direction?: TFlexDirection;
+  children: React.ReactElement;
+  direction?: TCrossDirection;
   disableTransitions?: boolean;
   externalSize?: { height: number; width: number };
   hidePlaceholder?: boolean;

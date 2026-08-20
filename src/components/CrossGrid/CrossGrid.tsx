@@ -1,16 +1,17 @@
-import React, { useContext, useEffect, useRef, useState } from "react";
+import React, { Children, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import clsx from "clsx";
 import { deepEqual } from "fast-equals";
 
+import { CrossGridStore } from "@/store";
+
 import {
-  CrossItem,
-  type TCrossChildElement,
-  type TCrossDragEvent,
-  type TCrossItem,
-} from "./CrossItem";
-import { DragDropContext } from "./DragDropContext";
-import { childrenEqual, synchronizeCrossGridWithChildren, getCrossItem, noop } from "./utils";
+  childrenEqual,
+  synchronizeCrossGridWithChildren,
+  getCrossItem,
+  noop,
+} from "./crossGridUtils";
+import { CrossItem, type TCrossDragEvent, type TCrossItem } from "./CrossItem";
 
 import type { TProps, TState } from "./CrossGrid.types";
 
@@ -23,6 +24,7 @@ const CrossGrid: React.FC<TProps> = (props) => {
     children,
     className = "",
     crossGridAcceptsDrop = true,
+    crossItems: crossItemsProp = [],
     direction = "row",
     draggableCancel = "",
     draggableHandle = "",
@@ -32,7 +34,6 @@ const CrossGrid: React.FC<TProps> = (props) => {
     isBounded = false,
     isDraggable = true,
     justifyContent = "flex-start",
-    crossItems: crossItemsProp = [],
     onDrag = noop,
     onDragStart = noop,
     onDragStop = noop,
@@ -40,7 +41,6 @@ const CrossGrid: React.FC<TProps> = (props) => {
     renderDroppingItem,
     style = {},
     transformScale = 1,
-    useCSSTransforms = true,
   } = props;
 
   const crossRef = useRef<HTMLDivElement>(null);
@@ -62,7 +62,6 @@ const CrossGrid: React.FC<TProps> = (props) => {
   const prevActiveDragRef = useRef<TCrossItem | null>(null);
   const isFirstConfigSyncRef = useRef(true);
 
-  const dragDropContext = useContext(DragDropContext);
   const [state, setState] = useState<TState>({
     activeDrag: null,
     children: [],
@@ -70,10 +69,8 @@ const CrossGrid: React.FC<TProps> = (props) => {
     currentOrder: null,
     disableTransitions: false,
     hiddenDragItem: null,
-    insertionIndicator: null,
     isDropActive: false,
     isDropSource: false,
-    isMounted: false,
     oldCrossItems: null,
     oldDragItem: null,
     transforms: new Map(),
@@ -84,7 +81,6 @@ const CrossGrid: React.FC<TProps> = (props) => {
     currentOrder,
     disableTransitions,
     hiddenDragItem,
-    insertionIndicator: insertionIndicatorState,
     isDropActive,
     isDropSource,
     oldCrossItems,
@@ -106,9 +102,11 @@ const CrossGrid: React.FC<TProps> = (props) => {
       prevCrossItemsPropRef.current = crossItemsProp;
       prevChildrenPropRef.current = children;
 
-      setState(
-        (prevState: TState): TState => ({ ...prevState, crossItems: newCrossItems, children })
-      );
+      setState((prevState: TState): TState => ({
+        ...prevState,
+        crossItems: newCrossItems,
+        children,
+      }));
     }
   }
 
@@ -176,7 +174,6 @@ const CrossGrid: React.FC<TProps> = (props) => {
     isDropActive: false,
     isDropSource: false,
     hiddenDragItem: null,
-    insertionIndicator: null,
   });
 
   const clearDragState = (): Partial<TState> => {
@@ -203,13 +200,11 @@ const CrossGrid: React.FC<TProps> = (props) => {
   const onItemRemovedFromFlex = (itemId: string): void => {
     const newCrossItems = crossItems.filter(({ i }) => i !== itemId);
 
-    setState(
-      (prevState: TState): TState => ({
-        ...prevState,
-        crossItems: newCrossItems,
-        ...clearDragState(),
-      })
-    );
+    setState((prevState: TState): TState => ({
+      ...prevState,
+      crossItems: newCrossItems,
+      ...clearDragState(),
+    }));
     onItemsChange(newCrossItems);
   };
 
@@ -478,16 +473,14 @@ const CrossGrid: React.FC<TProps> = (props) => {
 
     pendingExternalMousePositionRef.current = { mouseX, mouseY };
 
-    setState(
-      (prevState: TState): TState => ({
-        ...prevState,
-        activeDrag: externalItem,
-        crossItems: newCrossItems,
-        disableTransitions: false,
-        isDropActive: true,
-        oldCrossItems: oldLayoutItemsSnapshot,
-      })
-    );
+    setState((prevState: TState): TState => ({
+      ...prevState,
+      activeDrag: externalItem,
+      crossItems: newCrossItems,
+      disableTransitions: false,
+      isDropActive: true,
+      oldCrossItems: oldLayoutItemsSnapshot,
+    }));
   };
 
   const updateExternalItemPosition = (externalId: string, mouseX: number, mouseY: number): void => {
@@ -512,7 +505,7 @@ const CrossGrid: React.FC<TProps> = (props) => {
   };
 
   const clearExternalDragState = (): void => {
-    if (!insertionIndicatorState && !activeDrag?.i.startsWith("__external__")) return;
+    if (!activeDrag?.i.startsWith("__external__")) return;
 
     if (activeDrag?.i.startsWith("__external__")) {
       itemBoundsRef.current.delete(activeDrag.i);
@@ -520,25 +513,22 @@ const CrossGrid: React.FC<TProps> = (props) => {
 
     pendingExternalMousePositionRef.current = null;
 
-    setState(
-      (prevState: TState): TState => ({
-        ...prevState,
-        ...clearDragState(),
-        crossItems: prevState.oldCrossItems || prevState.crossItems,
-        isDropActive: false,
-        insertionIndicator: null,
-        disableTransitions: true,
-      })
-    );
+    setState((prevState: TState): TState => ({
+      ...prevState,
+      ...clearDragState(),
+      crossItems: prevState.oldCrossItems || prevState.crossItems,
+      isDropActive: false,
+      disableTransitions: true,
+    }));
 
     collectItemBounds();
     scheduleReEnableTransitions();
   };
 
   const handleExternalDrag = (): void => {
-    if (!enableCrossGridDrag || !dragDropContext || !crossRef.current) return;
+    if (!enableCrossGridDrag || !crossRef.current) return;
 
-    const { dragState } = dragDropContext;
+    const { dragState, findInnermostTarget } = CrossGridStore.getState();
 
     if (!dragState || dragState.sourceId === id) {
       clearExternalDragState();
@@ -556,17 +546,15 @@ const CrossGrid: React.FC<TProps> = (props) => {
       return;
     }
 
-    if (dragDropContext.findInnermostTarget) {
-      const innermostTargetId = dragDropContext.findInnermostTarget(
-        dragState.mouseX,
-        dragState.mouseY,
-        dragState.sourceId,
-        dragState.crossItem
-      );
-      if (innermostTargetId !== id) {
-        clearExternalDragState();
-        return;
-      }
+    const innermostTargetId = findInnermostTarget(
+      dragState.mouseX,
+      dragState.mouseY,
+      dragState.sourceId,
+      dragState.crossItem
+    );
+    if (innermostTargetId !== id) {
+      clearExternalDragState();
+      return;
     }
 
     const transformedItem = dragState.crossItem;
@@ -619,18 +607,16 @@ const CrossGrid: React.FC<TProps> = (props) => {
       newCrossItems = renumberOrders(newCrossItems);
     }
 
-    setState(
-      (prevState: TState): TState => ({
-        ...prevState,
-        activeDrag: null,
-        crossItems: newCrossItems,
-        currentOrder: null,
-        disableTransitions: true,
-        oldCrossItems: null,
-        transforms: new Map(),
-        ...clearDropState(),
-      })
-    );
+    setState((prevState: TState): TState => ({
+      ...prevState,
+      activeDrag: null,
+      crossItems: newCrossItems,
+      currentOrder: null,
+      disableTransitions: true,
+      oldCrossItems: null,
+      transforms: new Map(),
+      ...clearDropState(),
+    }));
 
     scheduleReEnableTransitions();
   };
@@ -640,11 +626,11 @@ const CrossGrid: React.FC<TProps> = (props) => {
     if (!l || itemBoundsRef.current.size === 0) return;
 
     let shouldCollapseItem = false;
-    if (enableCrossGridDrag && dragDropContext?.dragState && oldDragItem) {
-      const { dragState } = dragDropContext;
+    if (enableCrossGridDrag && oldDragItem) {
+      const { dragState, findInnermostTarget } = CrossGridStore.getState();
 
-      if (dragState.sourceId === id && dragDropContext.findInnermostTarget) {
-        const innermostTargetId = dragDropContext.findInnermostTarget(
+      if (dragState && dragState.sourceId === id) {
+        const innermostTargetId = findInnermostTarget(
           dragState.mouseX,
           dragState.mouseY,
           id,
@@ -696,23 +682,21 @@ const CrossGrid: React.FC<TProps> = (props) => {
 
     const newTransforms = calculateTransforms(itemId, newOrder, draggedRect);
     const isSourceFlex = Boolean(
-      enableCrossGridDrag && dragDropContext?.dragState && dragDropContext.dragState.sourceId === id
+      enableCrossGridDrag && CrossGridStore.getState().dragState?.sourceId === id
     );
 
     flushSync(() => {
-      setState(
-        (prevState: TState): TState => ({
-          ...prevState,
-          activeDrag: prevState.activeDrag
-            ? { ...prevState.activeDrag, isHidden: false }
-            : prevState.activeDrag,
-          currentOrder: newOrder,
-          hiddenDragItem: null,
-          isDropActive: isSourceFlex,
-          isDropSource: isSourceFlex,
-          transforms: new Map(newTransforms),
-        })
-      );
+      setState((prevState: TState): TState => ({
+        ...prevState,
+        activeDrag: prevState.activeDrag
+          ? { ...prevState.activeDrag, isHidden: false }
+          : prevState.activeDrag,
+        currentOrder: newOrder,
+        hiddenDragItem: null,
+        isDropActive: isSourceFlex,
+        isDropSource: isSourceFlex,
+        transforms: new Map(newTransforms),
+      }));
     });
   };
 
@@ -757,11 +741,11 @@ const CrossGrid: React.FC<TProps> = (props) => {
 
     let shouldCollapseItem = false;
 
-    if (enableCrossGridDrag && dragDropContext?.dragState && oldDragItem) {
-      const { dragState } = dragDropContext;
+    if (enableCrossGridDrag && oldDragItem) {
+      const { dragState, findInnermostTarget } = CrossGridStore.getState();
 
-      if (dragState.sourceId === id && dragDropContext.findInnermostTarget) {
-        const innermostTargetId = dragDropContext.findInnermostTarget(
+      if (dragState && dragState.sourceId === id) {
+        const innermostTargetId = findInnermostTarget(
           dragState.mouseX,
           dragState.mouseY,
           id,
@@ -821,9 +805,7 @@ const CrossGrid: React.FC<TProps> = (props) => {
       const newTransforms = calculateTransforms(itemId, newOrder, draggedRect);
 
       const isSourceFlex = Boolean(
-        enableCrossGridDrag &&
-        dragDropContext?.dragState &&
-        dragDropContext.dragState.sourceId === id
+        enableCrossGridDrag && CrossGridStore.getState().dragState?.sourceId === id
       );
 
       flushSync(() => {
@@ -871,15 +853,13 @@ const CrossGrid: React.FC<TProps> = (props) => {
       });
     }
 
-    setState(
-      (prevState: TState): TState => ({
-        ...prevState,
-        ...clearDragState(),
-        crossItems: newLayoutItems,
-        disableTransitions: true,
-        ...clearDropState(),
-      })
-    );
+    setState((prevState: TState): TState => ({
+      ...prevState,
+      ...clearDragState(),
+      crossItems: newLayoutItems,
+      disableTransitions: true,
+      ...clearDropState(),
+    }));
 
     scheduleReEnableTransitions();
     currentDragMousePositionRef.current = null;
@@ -887,11 +867,16 @@ const CrossGrid: React.FC<TProps> = (props) => {
     onDragStop(newLayoutItems, l, l, null, mouseEvent, node);
   };
 
-  const processFlexItem = (
-    child: TCrossChildElement,
+  const processCrossItem = (
+    child: React.ReactElement,
     isItemDraggable: boolean
   ): React.ReactElement | null => {
     if (!child || !child.key) return null;
+
+    // Consumer-supplied children are typed as plain React.ReactElement at the public API
+    // boundary (so consumers never need to import a library-specific element type); this cast
+    // narrows to the shape actually read below.
+    const childProps = child.props as { className?: string; style?: React.CSSProperties };
 
     const l = getCrossItem(crossItems, `${child.key}`);
     if (!l) return null;
@@ -913,11 +898,10 @@ const CrossGrid: React.FC<TProps> = (props) => {
       <CrossItem
         key={child.key}
         cancelSelector={draggableCancel}
-        className={child.props.className}
+        className={childProps.className}
         crossId={id}
         direction={direction}
         disableTransitions={isExternalPlaceholder}
-        dragDropContext={dragDropContext}
         enableCrossGridDrag={enableCrossGridDrag}
         flexGrow={l.flexGrow}
         flexShrink={l.flexShrink}
@@ -939,9 +923,8 @@ const CrossGrid: React.FC<TProps> = (props) => {
         order={l.order}
         placeholderTransform={placeholderTransform}
         scale={transformScale}
-        style={child.props.style}
+        style={childProps.style}
         transformOffset={transform}
-        useCSSTransforms={useCSSTransforms}
       >
         {child}
       </CrossItem>
@@ -963,7 +946,7 @@ const CrossGrid: React.FC<TProps> = (props) => {
       <div key={externalItem.i} />
     );
 
-    return processFlexItem(syntheticChild, false);
+    return processCrossItem(syntheticChild, false);
   };
 
   const renderExternalPlaceholder = (): React.ReactElement | null => {
@@ -1010,39 +993,8 @@ const CrossGrid: React.FC<TProps> = (props) => {
     );
   };
 
-  const renderInsertionIndicator = (): React.ReactElement | null => {
-    if (!insertionIndicatorState) return null;
-
-    const isHorizontal = direction === "row" || direction === "row-reverse";
-
-    const indicatorStyle: React.CSSProperties = isHorizontal
-      ? {
-          position: "absolute",
-          left: `${insertionIndicatorState.position}px`,
-          top: 0,
-          bottom: 0,
-          width: "3px",
-        }
-      : {
-          position: "absolute",
-          top: `${insertionIndicatorState.position}px`,
-          left: 0,
-          right: 0,
-          height: "3px",
-        };
-
-    return (
-      <div
-        className="react-flex-insertion-indicator"
-        style={indicatorStyle}
-      />
-    );
-  };
-
-  // Latest-callback refs: the mount-only effects below (register/unregister, ResizeObserver)
-  // must only set up their subscriptions once, but still need to see fresh state/closures
-  // whenever they actually fire.
   const latestOnItemRemovedRef = useRef(onItemRemovedFromFlex);
+
   latestOnItemRemovedRef.current = onItemRemovedFromFlex;
 
   const latestHandleResizeRef = useRef<() => void>(() => {});
@@ -1056,25 +1008,26 @@ const CrossGrid: React.FC<TProps> = (props) => {
           currentDragMousePositionRef.current.mouseX,
           currentDragMousePositionRef.current.mouseY
         );
-      } else if (activeDrag.i.startsWith("__external__") && dragDropContext?.dragState) {
+      } else if (activeDrag.i.startsWith("__external__")) {
+        const { dragState } = CrossGridStore.getState();
+        if (!dragState) return;
+
         if (crossRef.current) {
           collectedContainerBoundsRef.current = crossRef.current.getBoundingClientRect();
         }
 
-        const { mouseX, mouseY } = dragDropContext.dragState;
+        const { mouseX, mouseY } = dragState;
         updateExternalItemPosition(activeDrag.i, mouseX, mouseY);
       }
     }
   };
 
   useEffect(() => {
-    setState((prev) => ({ ...prev, isMounted: true }));
-  }, []);
+    if (!enableCrossGridDrag || !id || !crossRef.current) return;
 
-  useEffect(() => {
-    if (!enableCrossGridDrag || !dragDropContext || !id || !crossRef.current) return;
+    const { registerDropTarget, unregisterDropTarget } = CrossGridStore.getState();
 
-    dragDropContext.registerDropTarget(id, crossRef.current, "flex", {
+    registerDropTarget(id, crossRef.current, "flex", {
       acceptsDrop: getAcceptsDrop(),
       containerHeight: getContainerHeight(),
       direction,
@@ -1086,9 +1039,8 @@ const CrossGrid: React.FC<TProps> = (props) => {
     });
 
     return () => {
-      dragDropContext.unregisterDropTarget(id);
+      unregisterDropTarget(id);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -1117,9 +1069,9 @@ const CrossGrid: React.FC<TProps> = (props) => {
       return;
     }
 
-    if (!enableCrossGridDrag || !dragDropContext || !id) return;
+    if (!enableCrossGridDrag || !id) return;
 
-    dragDropContext.updateDropTargetConfig(id, {
+    CrossGridStore.getState().updateDropTargetConfig(id, {
       direction,
       gap,
       containerHeight: getContainerHeight(),
@@ -1135,10 +1087,10 @@ const CrossGrid: React.FC<TProps> = (props) => {
       onLayoutMaybeChanged(crossItems, previousLayoutItems);
     }
 
-    if (enableCrossGridDrag && dragDropContext?.dragState) {
-      const isSourceFlex = dragDropContext.dragState.sourceId === id;
+    if (enableCrossGridDrag) {
+      const { dragState } = CrossGridStore.getState();
 
-      if (!isSourceFlex) {
+      if (dragState && dragState.sourceId !== id) {
         handleExternalDrag();
       }
     }
@@ -1188,8 +1140,8 @@ const CrossGrid: React.FC<TProps> = (props) => {
       }
     }
 
-    if (enableCrossGridDrag && dragDropContext) {
-      const dragJustEnded = !dragDropContext.dragState;
+    if (enableCrossGridDrag) {
+      const dragJustEnded = !CrossGridStore.getState().dragState;
 
       if (previousActiveDrag && dragJustEnded) {
         const hadExternalPlaceholder = previousActiveDrag.i.startsWith("__external__");
@@ -1225,12 +1177,9 @@ const CrossGrid: React.FC<TProps> = (props) => {
       ref={crossRef}
       style={mergedStyle}
     >
-      {React.Children.map(children, (child: TCrossChildElement) =>
-        processFlexItem(child, isDraggable)
-      )}
+      {Children.map(children, (child) => processCrossItem(child, isDraggable))}
       {renderExternalItem()}
       {renderExternalPlaceholder()}
-      {renderInsertionIndicator()}
     </div>
   );
 };

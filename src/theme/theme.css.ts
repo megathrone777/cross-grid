@@ -10,12 +10,12 @@ const themeVars = createGlobalTheme(":root", {
     ])
   ) as { [K in keyof typeof animations]: string },
   colors,
-  easing: "cubic-bezier(0.4, 0, 0.2, 1)",
   fonts,
   safeAreas: {
     insetBottom: "env(safe-area-inset-bottom)",
     insetTop: "env(safe-area-inset-bottom)",
   },
+  transitionTimingFunction: "cubic-bezier(0.4, 0, 0.2, 1)",
 });
 
 export { themeVars };

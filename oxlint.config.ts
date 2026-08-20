@@ -20,7 +20,7 @@ const config = defineConfig({
     },
   ],
 
-  plugins: ["react", "import"],
+  plugins: ["react", "import", "typescript"],
 
   rules: {
     "func-style": ["error", "expression"],
@@ -54,7 +54,9 @@ const config = defineConfig({
     "react/no-unknown-property": "error",
     "react/no-unstable-nested-components": "error",
     "react/prefer-function-component": "error",
+    "react/refs": "off",
     "react/rules-of-hooks": "error",
+    "react/set-state-in-effect": "off",
     "react/style-prop-object": "error",
   },
 });

@@ -1,7 +1,7 @@
-import React from "react";
+import React, { Children } from "react";
 import { deepEqual } from "fast-equals";
 
-import type { TCrossChildElement, TCrossItem } from "./CrossItem";
+import type { TCrossItem } from "./CrossItem";
 
 export const getGridBottom = (crossItems: TCrossItem[]): number => {
   let max = 0;
@@ -108,13 +108,13 @@ export const sortCrossItemsByOrder = (crossItems: TCrossItem[]): TCrossItem[] =>
 
 export const synchronizeCrossGridWithChildren = (
   crossItems: TCrossItem[],
-  children: TCrossChildElement | TCrossChildElement[]
+  children: React.ReactElement | React.ReactElement[]
 ): TCrossItem[] => {
   crossItems = crossItems || [];
 
   const newCrossItems: TCrossItem[] = [];
 
-  React.Children.forEach(children, (child: TCrossChildElement, index: number) => {
+  Children.forEach(children, (child: React.ReactElement, index: number) => {
     if (!child || !child.key) return;
     const existingItem = getCrossItem(crossItems, `${child.key}`);
 
@@ -137,12 +137,12 @@ export const synchronizeCrossGridWithChildren = (
 };
 
 export const childrenEqual = (
-  a: TCrossChildElement | TCrossChildElement[],
-  b: TCrossChildElement | TCrossChildElement[]
+  a: React.ReactElement | React.ReactElement[],
+  b: React.ReactElement | React.ReactElement[]
 ): boolean =>
   deepEqual(
-    React.Children.map(a, (c) => ({ key: c?.key })),
-    React.Children.map(b, (c) => ({ key: c?.key }))
+    Children.map(a, (c) => ({ key: c?.key })),
+    Children.map(b, (c) => ({ key: c?.key }))
   );
 
 export const getStaticItems = (crossItems: TCrossItem[]): TCrossItem[] =>

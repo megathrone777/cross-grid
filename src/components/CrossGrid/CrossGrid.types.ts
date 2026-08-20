@@ -1,10 +1,5 @@
 import type React from "react";
-import type {
-  TCrossChildElement,
-  TCrossItem,
-  TCrossItemCallback,
-  TFlexDirection,
-} from "./CrossItem";
+import type { TCrossItem, TCrossItemCallback, TCrossDirection } from "./CrossItem";
 
 interface TCrossGridElement {
   collectItemBounds: () => void;
@@ -26,12 +21,11 @@ interface TCrossGridElement {
 
 export interface TCrossLayout {
   alignItems?: React.CSSProperties["alignItems"];
-  direction?: TFlexDirection;
+  direction?: TCrossDirection;
   gap?: number;
   justifyContent?: React.CSSProperties["justifyContent"];
 
   crossItems: TCrossItem[];
-
   className?: string;
   crossGridAcceptsDrop?: ((crossItem: TCrossItem, sourceId: string) => boolean) | boolean;
 
@@ -52,31 +46,25 @@ export interface TCrossLayout {
   onItemsChange?: (newCrossItems: TCrossItem[]) => void;
 
   ref?: { current: TCrossGridElement | null };
-  renderDroppingItem?: (crossItem: TCrossItem) => TCrossChildElement;
+  renderDroppingItem?: (crossItem: TCrossItem) => React.ReactElement;
   style?: React.CSSProperties;
   transformScale?: number;
-  useCSSTransforms?: boolean;
 }
 
 export interface TState {
   activeDrag: null | TCrossItem;
-  children: TCrossChildElement | TCrossChildElement[];
+  children: React.ReactElement | React.ReactElement[];
   crossItems: TCrossItem[];
   currentOrder: null | string[];
   disableTransitions: boolean;
   hiddenDragItem: null | string;
-  insertionIndicator: {
-    index: number;
-    position: number;
-  } | null;
   isDropActive: boolean;
   isDropSource: boolean;
-  isMounted: boolean;
   oldCrossItems: null | TCrossItem[];
   oldDragItem: null | TCrossItem;
   transforms: Map<string, { x: number; y: number }>;
 }
 
 export interface TProps extends TCrossLayout {
-  children: TCrossChildElement | TCrossChildElement[];
+  children: React.ReactElement | React.ReactElement[];
 }
